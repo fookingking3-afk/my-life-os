@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Life OS</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#fbfbf8">
+<style>
+:root{color-scheme:light;--ink:#1d1d1b;--mute:#6f6f68;--line:#d9d9d2}
+*{box-sizing:border-box}body{margin:0;background:#fbfbf8;color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 14px 40px}
+main{max-width:900px;margin:auto}h1{font-weight:600;margin:18px 0 2px}.mute{color:var(--mute);margin:0 0 8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden}.card h2{margin:0;padding:10px 14px;font-size:13px;letter-spacing:.16em;text-transform:uppercase}.pad{padding:12px 14px}
+.peach{background:#f5cab5}.blue{background:#cfe4ea}.green{background:#bcc5a1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 14px;align-items:start}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;min-width:0}button{cursor:pointer}.go{background:#bcc5a1;font-weight:600}
+form{display:flex;flex-wrap:wrap;gap:8px}form input[type=text],form input[type=email],form input[type=password]{flex:1 1 180px}
+ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}li span{flex:1;overflow-wrap:anywhere}li.done span{text-decoration:line-through;color:var(--mute)}li input[type=checkbox]{width:20px;height:20px}
+.bar{height:8px;background:#eee;border-radius:8px}.bar i{display:block;height:100%;background:#bcc5a1;border-radius:8px}
+#msg:empty{display:none}#msg{background:#faf2e3;padding:10px;border-radius:8px}[hidden]{display:none!important}
+</style></head><body><main>
+<p id="msg" role="status"></p>
+<section id="auth" hidden><h1>My Life OS</h1><p class="mute">Your private personal management system</p>
+<div class="card"><div class="pad"><form id="login">
+<input id="email" type="email" placeholder="Email" autocomplete="email" required>
+<input id="pass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
+<button class="go">Sign in</button><button type="button" id="signup">Create account</button><button type="button" id="forgot">Forgot password</button>
+</form></div></div></section>
+<section id="newpass" hidden><h1>Choose a new password</h1><form id="pwForm"><input id="pw" type="password" minlength="8" required autocomplete="new-password"><button class="go">Save</button></form></section>
+<section id="app" hidden>
+<h1 id="hello"></h1><p class="mute" id="date"></p><p class="mute" id="sync"></p>
+<div class="card"><h2 class="green">Today's progress</h2><div class="pad"><p id="progText" style="margin:0 0 6px"></p><div class="bar"><i id="prog"></i></div></div></div>
+<div class="grid">
+<div class="card"><h2 class="peach">Tasks</h2><div class="pad"><form id="taskForm"><input id="tTitle" type="text" placeholder="New task" required><input id="tDate" type="date" required><button class="go">Add</button></form><ul id="tasks"></ul></div></div>
+<div class="card"><h2 class="blue">Appointments</h2><div class="pad"><form id="eventForm"><input id="eTitle" type="text" placeholder="Appointment" required><input id="eDate" type="date" required><input id="eTime" type="time"><button class="go">Add</button></form><ul id="events"></ul></div></div>
+</div>
+<p><button id="out">Sign out</button></p>
+</section></main><script src="app.js"></script></body></html>
