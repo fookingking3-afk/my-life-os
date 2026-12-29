@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Finances · My Life OS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,700;1,500&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbfbf8;--card:#fff;--ink:#1d1d1b;--mute:#6f6f68;--line:#a9a9a2;--hair:#e3e3dd;--cream:#faf2e3;--green:#bcc5a1;--peach:#f5cab5;--pink:#f3b6b8;--blue:#cfe4ea;--bad:#a8323a;--warn:#8a5a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 Montserrat,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 14px 30px}
+input,select,button{font:inherit;color:inherit}button{cursor:pointer;background:var(--card);border:1px solid var(--line);padding:6px 11px}
+input:focus,select:focus,button:focus-visible{outline:2px solid #3b66c4;outline-offset:-1px}
+h2{margin:0;font-size:12px;letter-spacing:.24em;text-transform:uppercase;text-align:center;font-weight:400}h2 b{font-weight:700}
+.wrap{max-width:1500px;margin:auto}.mute{color:var(--mute)}.bad{color:var(--bad);font-weight:700}.warn{color:var(--warn);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+.nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}.nav a{color:var(--ink);text-decoration:none;border:1px solid var(--hair);background:var(--card);padding:5px 10px;font-size:11px;letter-spacing:.08em}
+#banner:empty,#alerts:empty{display:none}#banner{background:var(--cream);border:1px solid var(--line);padding:9px 12px;margin-bottom:12px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:start}.col{display:flex;flex-direction:column;gap:20px}
+.box{background:var(--card);border:1px solid var(--line)}
+.hero{height:262px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;gap:8px}
+.month{font-style:italic;font-size:34px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;line-height:1.1}
+.script{font-family:Sacramento,cursive;font-size:34px;line-height:1}
+.switch{display:flex;gap:6px;align-items:center}.switch select{border:1px solid var(--hair);background:var(--card);padding:4px}
+.dates{width:100%;border-collapse:collapse;text-align:center}.dates td{border:1px solid var(--hair);padding:5px}.dates th{background:var(--blue);font-size:10px;letter-spacing:.2em;border:1px solid var(--hair);width:48%}
+#cur{width:100%;border:0;background:var(--cream);text-align:center;padding:5px}
+.big{font-size:32px;overflow-wrap:anywhere}
+.kpi{display:grid;grid-template-columns:1fr 1fr;height:74px}.kpi h2{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;padding:4px}.kpi div{display:flex;align-items:center;justify-content:center;font-size:16px;text-align:center;padding:4px}
+.green{background:var(--green)}.peach{background:var(--peach)}.pink{background:var(--pink)}.blue{background:var(--blue)}
+@media(max-width:1150px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){body{padding:8px}.grid{display:flex;flex-direction:column;gap:14px}.col{display:contents}.grid>.col>*{width:100%}
+#heroTitle{order:1}#heroLeft{order:2}#kIncome{order:3}#kBills{order:4}#kSave{order:5}#kDebt{order:6}#tIncome{order:7}#tBills{order:8}#tExpenses{order:9}#tSavings{order:10}#tDebts{order:11}#heroDonut{order:12}#heroBars{order:13}.hero{height:auto;min-height:200px}}
+</style>
+<nav class="nav" aria-label="Sections"><a href="index.html">‹ Home</a><a href="#top">Dashboard</a><a href="#before">Before you spend</a><a href="#log">Add purchase</a><a href="#reports">Charts</a><a href="#year">Year report</a><a href="#archive">Archive</a></nav>
+<div id="banner" role="status">Loading your saved records…</div>
+<div id="alerts"></div>
+<main class="grid" id="top">
+ <div class="col">
+  <section class="box hero" id="heroTitle">
+   <div class="month" id="mName"></div><div class="script">Budget Dashboard</div>
+   <div class="switch"><button id="prev" aria-label="Previous month">‹</button><select id="mPick" aria-label="Month"></select><button id="next" aria-label="Next month">›</button></div>
+   <table class="dates"><tr><th>START DATE</th><td id="d1"></td></tr><tr><th>END DATE</th><td id="d2"></td></tr></table>
+   <select id="cur" aria-label="Currency"><option>FCFA</option><option>$</option><option>€</option><option>£</option><option>₦</option></select>
+  </section>
+  <div class="box kpi" id="kIncome"><h2 class="peach">Income</h2><div id="vIncome"></div></div>
+  <section id="tIncome"></section>
+ </div>
+ <div class="col">
+  <section class="box hero" id="heroLeft"><h2><b>Amount left to spend</b></h2><div class="big" id="vLeft"></div><div id="vLeftSub" class="mute"></div></section>
+  <div class="box kpi" id="kBills"><h2 class="green">Bills &amp; expenses</h2><div id="vBills"></div></div>
+  <section id="tBills"></section>
+ </div>
+ <div class="col">
+  <section class="box hero" id="heroDonut"><h2><b>Allocation breakdown</b></h2><div id="donut"></div></section>
+  <div class="box kpi" id="kDebt"><h2 class="pink">Debt paid</h2><div id="vDebt"></div></div>
+  <section id="tExpenses"></section>
+ </div>
+ <div class="col">
+  <section class="box hero" id="heroBars"><h2><b>Budget vs actual</b></h2><div id="bars" style="width:100%"></div></section>
+  <div class="box kpi" id="kSave"><h2 class="blue">Savings</h2><div id="vSave"></div></div>
+  <section id="tDebts"></section>
+  <section id="tSavings"></section>
+ </div>
+</main>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--card);border:1px solid var(--line)}
+.tbl caption{border:1px solid var(--line);border-bottom:0;padding:18px 6px}
+.tbl th{background:var(--cream);font-size:9px;letter-spacing:.16em;text-transform:uppercase;padding:6px 3px}
+.tbl td{border-bottom:1px solid var(--hair);padding:0;height:31px;vertical-align:middle}
+.tbl td.n,.tbl th.n{width:24%;border-left:1px solid var(--hair);text-align:right}
+.tbl input[type=text]{width:100%;border:0;background:transparent;font-size:11.5px;text-overflow:ellipsis;padding:6px 4px;min-width:0}.tbl td.n input{text-align:right}.tbl td.n input.auto{color:var(--mute);font-style:italic}.tbl td.act{background:#fdf8ee}
+.name{display:flex;align-items:center}.name input[type=checkbox]{appearance:none;width:13px;height:13px;border:1.5px solid #d99a8b;border-radius:2px;margin:0 0 0 6px;flex:none;cursor:pointer}.name input[type=checkbox]:checked{background:#d99a8b}
+.x{border:0;background:none;color:#aaa;padding:4px 3px}.x:hover{color:var(--bad)}
+.sub td{height:auto;font-size:10.5px;color:var(--mute);border-bottom:1px solid var(--line);padding:2px 6px 4px 25px}.tbl .sub input[type=text]{width:70px;border:0;border-bottom:1px dotted var(--line);background:transparent;font-size:11px;color:var(--ink);padding:1px 2px}
+.tbl tfoot td{background:var(--cream);text-align:right;padding:0 5px}.tbl tfoot td:first-child{text-align:center;font-weight:700;letter-spacing:.2em;font-size:10px}
+.add{width:100%;border:0;border-top:1px dashed var(--line);color:var(--mute);font-size:11px}
+tr.over td{background:#fdecec}
+</style>
+
+<style>
+.sec{margin-top:24px;scroll-margin-top:8px}.sec>h2,.two h2{padding:14px;border:1px solid var(--line);border-bottom:0}.pad{background:var(--card);border:1px solid var(--line);padding:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}.form label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;display:flex;flex-direction:column;gap:3px}
+.form input,.form select{border:1px solid var(--line);background:var(--card);padding:7px;min-width:0;width:100%;text-transform:none}
+.primary{background:var(--green);font-weight:700}
+#verdict{margin:10px 0 0;padding:9px 11px;background:var(--cream);min-height:38px;white-space:pre-line}
+.scroll{overflow-x:auto}.list{width:100%;border-collapse:collapse;font-size:12px}.list th{background:var(--cream);font-size:9px;letter-spacing:.14em;text-transform:uppercase;text-align:left;padding:7px}.list td{border-bottom:1px solid var(--hair);padding:6px 7px}.list .r{text-align:right;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+.meter{height:8px;background:var(--hair);margin:3px 0 9px}.meter i{display:block;height:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.stats div{border:1px solid var(--hair);padding:9px;text-align:center}.stats b{display:block;font-size:16px}
+</style>
+<section class="sec" id="before"><h2 class="peach"><b>Before</b> you spend</h2><div class="pad">
+ <div class="form"><label>Category<select id="chkCat"></select></label><label>Amount you want to spend<input id="chkAmt" type="text" inputmode="decimal"></label></div>
+ <div id="verdict" aria-live="polite"></div>
+ <div class="scroll" style="margin-top:10px"><table class="list" id="avail"></table></div>
+</div></section>
+
+<section class="sec" id="log"><h2 class="green"><b>Daily expenditure</b> tracker</h2><div class="pad">
+ <form id="txForm" class="form" autocomplete="off">
+  <label>Date<input id="fDate" type="date" min="2027-01-01" required></label>
+  <label>Description<input id="fDesc" type="text" required></label>
+  <label>Category<select id="fCat" required></select></label>
+  <label>Amount<input id="fAmt" type="text" inputmode="decimal" required></label>
+  <label>Payment method<select id="fPay"><option>Cash</option><option>MTN Mobile Money</option><option>Orange Money</option><option>Bank card</option><option>Bank transfer</option><option>Other</option></select></label>
+  <label>Notes<input id="fNote" type="text"></label>
+  <button class="primary" id="fGo">Add purchase</button><button type="button" id="fCancel" hidden>Cancel edit</button>
+ </form>
+ <p id="fMsg" aria-live="polite" style="white-space:pre-line;margin:8px 0"></p>
+ <div class="scroll"><table class="list" id="txList"></table></div>
+</div></section>
+
+<section class="sec" id="reports"><div class="two">
+ <div><h2 class="blue"><b>Savings</b> progress</h2><div class="pad" id="saveChart"></div></div>
+ <div><h2 class="peach"><b>Spending</b> by category</h2><div class="pad" id="catChart"></div></div>
+ <div><h2 class="green"><b>Income vs</b> expenditure</h2><div class="pad" id="ieChart"></div></div>
+</div></section>
+
+<section class="sec" id="year"><h2 class="pink"><b>Yearly</b> financial report</h2><div class="pad">
+ <select id="yPick" aria-label="Report year" style="padding:6px"></select> <button id="dlReport" hidden>Download report</button>
+ <div id="yearBody"></div>
+</div></section>
+
+<section class="sec" id="archive"><h2 class="blue"><b>Monthly</b> archive</h2><div class="pad"><div class="scroll"><table class="list" id="arch"></table></div>
+ <p><button id="dlCsv" hidden>Download transactions (CSV)</button> <button id="dlJson" hidden>Download full backup</button></p></div></section>
+</div>
+
+<script src="core.js"></script>
+<script src="finance-store.js"></script>
+<script>
+"use strict";
+const START="2027-01", GROUPS=["income","bills","expenses","savings","debts"], OUT=["bills","expenses","savings","debts"];
+const TITLES={income:["Income","summary","peach"],bills:["Bill","tracker","green"],expenses:["Expense","summary","peach"],savings:["Savings","tracker","blue"],debts:["Debt","tracker","pink"]};
+const DEF={income:["Salary","Other Income","Additional Income"],bills:["House rent / mortgage","Electricity","Water","Gas","Internet","Phone","Insurance","Other subscriptions","Other household bills"],expenses:["Groceries & feeding","Dining out","Clothing","Personal care & skincare","Gym & fitness","Transportation","Entertainment","Family support","Personal miscellaneous","Other expenses"],savings:["Emergency savings","Investment account","Retirement savings","Personal savings","Travel savings","Long-term savings","Other savings"],debts:["Loans","Personal debts","Credit card payments","Other obligations"]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(n)&&n>0?Math.round(n*100)/100:0};
+const fmt=n=>(Math.round(n*100)/100).toLocaleString("en-US").replace(/,/g,"\u202f");
+const got=r=>r.actual>0?r.actual:r.zero?0:r.budget;
+const money=n=>fmt(n)+" "+(meta.cur||"FCFA");
+const sum=a=>Math.round(a.reduce((s,x)=>s+x,0)*100)/100;
+const now=()=>new Date();
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=now();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const curKey=()=>{const k=today().slice(0,7);return k<START?START:k};
+const shift=(k,n)=>{let [y,m]=k.split("-").map(Number);const t=y*12+m-1+n;return Math.floor(t/12)+"-"+pad(t%12+1)};
+const lastDay=k=>{const [y,m]=k.split("-").map(Number);return new Date(y,m,0).getDate()};
+const mLong=k=>new Date(k+"-15T12:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let months={}, meta={cur:"FCFA",items:{}}, view=curKey(), unlocked={}, ready=false, db=null, dl=null, editing=null, notice="";
+
+/* ---------- months ---------- */
+function template(key){
+  const prev=Object.keys(months).filter(k=>k<key).sort().pop();
+  const src=prev?months[prev]:null, m={rows:{},tx:{}};
+  for(const g of GROUPS) m.rows[g]=src?src.rows[g].map(r=>({id:r.id,name:r.name,budget:0,actual:0,paid:false}))
+    :DEF[g].map((name,i)=>({id:g[0]+g[1]+i,name,budget:0,actual:0,paid:false}));
+  return m;
+}
+const getM=k=>months[k]||template(k);
+function editM(k=view){ if(!months[k]) months[k]=template(k); return months[k]; }
+function ensureMonths(){ /* creates every month from January 2027 up to today's month; never overwrites */
+  if(today().slice(0,7)<START) return;
+  for(let k=START;k<=curKey();k=shift(k,1)) if(!months[k]){months[k]=template(k);save(k);}
+}
+
+/* ---------- calculations ---------- */
+const txOf=m=>Object.entries(m.tx).map(([id,t])=>({id,...t}));
+const spentOn=(m,rowId)=>sum(txOf(m).filter(t=>t.cat===rowId).map(t=>t.amt));
+function calc(m){
+  const c={b:{},a:{}};
+  c.b.income=sum(m.rows.income.map(r=>r.budget)); c.a.income=sum(m.rows.income.map(got));
+  for(const g of OUT){c.b[g]=sum(m.rows[g].map(r=>r.budget)); c.a[g]=sum(m.rows[g].map(r=>spentOn(m,r.id)));}
+  c.spending=sum([c.a.bills,c.a.expenses,c.a.debts]);
+  c.left=sum([c.a.income,-c.spending,-c.a.savings]);
+  c.allocated=sum(OUT.map(g=>c.b[g]));
+  c.reserved=sum(["bills","savings","debts"].flatMap(g=>m.rows[g].map(r=>r.paid?0:Math.max(0,r.budget-spentOn(m,r.id)))));
+  c.safe=sum([c.left,-c.reserved]);
+  return c;
+}
+const paidBefore=(id,k,inclusive)=>sum(Object.keys(months).filter(x=>inclusive?x<=k:x<k).map(x=>spentOn(months[x],id)));
+const item=id=>meta.items[id]||{};
+function findRow(m,id){for(const g of OUT){const r=m.rows[g].find(r=>r.id===id);if(r)return{g,r}}return null}
+const rowName=r=>r.name||"(unnamed)";
+
+/* ---------- storage: one document per month, one for settings ---------- */
+const dirty={}, busy={}, timers={};
+function save(k){ dirty[k]=true; clearTimeout(timers[k]); timers[k]=setTimeout(()=>flush(k),350); }
+async function flush(k){
+  if(!db||busy[k]||!dirty[k]) return;
+  busy[k]=true; dirty[k]=false;
+  const ref=k==="meta"?db.doc("settings/main"):db.doc("months/"+k);
+  try{ await ref.set(JSON.parse(JSON.stringify(k==="meta"?meta:months[k]))); if($("banner").dataset.err){delete $("banner").dataset.err;banner();} }
+  catch(e){ dirty[k]=true; $("banner").dataset.err=1; $("banner").textContent="Not saved yet. Check your connection; retrying…"+(e&&e.code==="quota_exceeded"?" Storage is full.":""); setTimeout(()=>flush(k),4000); }
+  busy[k]=false; if(dirty[k]&&!$("banner").dataset.err) flush(k);
+}
+addEventListener("visibilitychange",()=>{for(const k in dirty) flush(k)});
+
+/* ---------- tables ---------- */
+const locked=()=>!ready||(view<curKey()&&!unlocked[view]);
+const amt=v=>v?fmt(v):"";
+function table(g){
+  const m=getM(view), dis=locked()?"disabled":"", [t1,t2,col]=TITLES[g];
+  let body="";
+  for(const r of m.rows[g]){
+    const actual=g==="income"?got(r):spentOn(m,r.id), auto=g==="income"&&!(r.actual>0)&&!r.zero&&r.budget>0, over=g!=="income"&&g!=="savings"&&actual>r.budget&&actual>0;
+    body+=`<tr class="${over?"over":""}"><td><div class="name">${g==="income"?"":`<input type="checkbox" data-g="${g}" data-id="${r.id}" data-f="paid" ${r.paid?"checked":""} ${dis} aria-label="${esc(r.name)} done">`}<input type="text" value="${esc(r.name)}" data-g="${g}" data-id="${r.id}" data-f="name" ${dis} aria-label="Name"><button class="x" data-del="${g}" data-id="${r.id}" ${dis} aria-label="Remove ${esc(r.name)}">×</button></div></td>
+    <td class="n"><input type="text" inputmode="decimal" value="${amt(r.budget)}" data-g="${g}" data-id="${r.id}" data-f="budget" ${dis} aria-label="${esc(r.name)} budget"></td>
+    <td class="n act"><input type="text" inputmode="decimal" class="${auto?"auto":""}" value="${g==="income"&&r.zero?"0":amt(actual)}" data-g="${g}" data-id="${r.id}" data-f="actual" ${dis} aria-label="${esc(r.name)} actual"></td></tr>`;
+    const diff=r.budget-actual;
+    if(g==="expenses") body+=`<tr class="sub" ${r.budget||actual?"":"hidden"}><td colspan="3">Difference: <span class="${diff<0?"bad":""}">${fmt(diff)}</span></td></tr>`;
+    if(g==="savings"){
+      const it=item(r.id), cum=sum([it.start||0,paidBefore(r.id,view,true)]), p=it.goal?Math.round(cum/it.goal*100):0;
+      body+=`<tr class="sub"><td colspan="3">Goal <input type="text" inputmode="decimal" data-meta="goal" data-id="${r.id}" value="${amt(it.goal)}" ${dis}> · Already had <input type="text" inputmode="decimal" data-meta="start" data-id="${r.id}" value="${amt(it.start)}" ${dis}><br>Cumulative <b>${fmt(cum)}</b> · Progress <b>${p}%</b></td></tr>`;
+    }
+    if(g==="debts"){
+      const it=item(r.id), before=paidBefore(r.id,view,false), open=Math.max(0,(it.owed||0)-before), rem=Math.max(0,open-actual), p=it.owed?Math.min(100,Math.round((before+actual)/it.owed*100)):0;
+      body+=`<tr class="sub"><td colspan="3">Outstanding <input type="text" inputmode="decimal" data-meta="owed" data-id="${r.id}" value="${amt(open)}" ${dis}><br>Remaining <b>${fmt(rem)}</b> · Paid off <b>${p}%</b></td></tr>`;
+    }
+  }
+  const b=sum(m.rows[g].map(r=>r.budget)), a=sum(m.rows[g].map(r=>g==="income"?got(r):spentOn(m,r.id)));
+  let foot=`<tr><td>TOTAL</td><td>${fmt(b)}</td><td>${fmt(a)}</td></tr>`;
+  if(g==="debts"){const owed=sum(m.rows.debts.map(r=>Math.max(0,(item(r.id).owed||0)-paidBefore(r.id,view,true))));foot+=`<tr><td>STILL OWED</td><td></td><td><b>${fmt(owed)}</b></td></tr>`}
+  morph($("t"+g[0].toUpperCase()+g.slice(1)),`<table class="tbl"><caption class="${col}"><h2><b>${t1}</b> ${t2}</h2></caption><thead><tr><th></th><th class="n">${g==="savings"?"Monthly budget":"Budget"}</th><th class="n">${g==="savings"?"Saved":"Actual"}</th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table><button class="box add" data-add="${g}" ${dis}>+ Add ${g==="income"?"income source":"category"}</button>`);
+}
+function morph(el,html){const t=document.createElement(el.tagName);t.innerHTML=html;patch(el,t)}
+function patch(a,b){
+  const x=[...a.childNodes], y=[...b.childNodes];
+  y.forEach((n,i)=>{
+    const o=x[i];
+    if(!o){a.appendChild(n);return}
+    if(o.nodeName!==n.nodeName||(o.dataset&&o.dataset.id!==n.dataset.id)){o.replaceWith(n);return}
+    if(o.nodeType===3){if(o.data!==n.data)o.data=n.data;return}
+    if(o.nodeType!==1)return;
+    for(const at of [...o.attributes]) if(!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+    for(const at of n.attributes) if(o.getAttribute(at.name)!==at.value) o.setAttribute(at.name,at.value);
+    if(o.nodeName==="INPUT"){ if(o.type==="checkbox") o.checked=n.hasAttribute("checked"); else if(o!==document.activeElement) o.value=n.getAttribute("value")||""; }
+    else patch(o,n);
+  });
+  x.slice(y.length).forEach(o=>o.remove());
+}
+
+/* ---------- charts ---------- */
+const COL={bills:"#bcc5a1",expenses:"#f5cab5",savings:"#a9ced9",debts:"#f3b6b8",free:"#ece8dc"};
+function donut(c){
+  const base=c.a.income||c.b.income, parts=[["Bills",c.b.bills,COL.bills],["Expenses",c.b.expenses,COL.expenses],["Savings",c.b.savings,COL.savings],["Debt",c.b.debts,COL.debts]];
+  if(base>c.allocated) parts.push(["Unallocated",base-c.allocated,COL.free]);
+  const tot=sum(parts.map(p=>p[1])); let off=25, seg="";
+  for(const [,v,col] of parts) if(v){const p=v/tot*100;seg+=`<circle r="15.915" cx="21" cy="21" fill="none" stroke="${col}" stroke-width="8" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${off}"/>`;off-=p}
+  $("donut").innerHTML=`<svg viewBox="0 0 42 42" width="155" height="155" role="img" aria-label="Allocation">${seg||'<circle r="15.915" cx="21" cy="21" fill="none" stroke="#ece8dc" stroke-width="8"/>'}</svg><div style="font-size:10px">${tot?parts.filter(p=>p[1]).map(p=>`<span style="white-space:nowrap;margin:0 4px"><i style="display:inline-block;width:8px;height:8px;background:${p[2]}"></i> ${p[0]} ${Math.round(p[1]/tot*100)}%</span>`).join(""):"Enter budgets to see the split"}</div>`;
+}
+function hbars(c){
+  const L=["Bills","Expenses","Savings","Debt"], max=Math.max(1,...OUT.flatMap(g=>[c.b[g],c.a[g]]));
+  let s=`<rect x="95" y="2" width="10" height="10" fill="#f3b6b8"/><text x="110" y="11">Budget</text><rect x="170" y="2" width="10" height="10" fill="#bcc5a1"/><text x="185" y="11">Actual</text>`;
+  [0,.25,.5,.75,1].forEach(f=>s+=`<path d="M${70+f*220} 20V180" stroke="#ddd"/>`);
+  OUT.forEach((g,i)=>{const y=28+i*39;s+=`<text x="64" y="${y+14}" text-anchor="end">${L[i]}</text><rect x="70" y="${y}" height="11" width="${c.b[g]/max*220}" fill="#f3b6b8"><title>Budget ${fmt(c.b[g])}</title></rect><rect x="70" y="${y+12}" height="11" width="${c.a[g]/max*220}" fill="#bcc5a1"><title>Actual ${fmt(c.a[g])}</title></rect>`});
+  $("bars").innerHTML=`<svg viewBox="0 0 300 185" width="100%" style="max-height:210px;font-size:10px" role="img" aria-label="Budget versus actual">${s}</svg>`;
+}
+const meter=(label,right,p,col)=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${label}</span><span class="mute">${right}</span></div><div class="meter"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div>`;
+function reports(){
+  const m=getM(view);
+  const sv=m.rows.savings.map(r=>{const it=item(r.id),cum=sum([it.start||0,paidBefore(r.id,view,true)]);return{r,cum,goal:it.goal||0}}).filter(x=>x.cum||x.goal);
+  $("saveChart").innerHTML=sv.map(x=>meter(esc(rowName(x.r)),x.goal?`${fmt(x.cum)} of ${fmt(x.goal)} (${Math.round(x.cum/x.goal*100)}%)`:`${fmt(x.cum)} saved`,x.goal?x.cum/x.goal*100:100,COL.savings)).join("")||'<p class="mute">Add a savings goal or a contribution to see progress.</p>';
+  const cats=m.rows.expenses.map(r=>[rowName(r),spentOn(m,r.id)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]), tot=sum(cats.map(x=>x[1]));
+  $("catChart").innerHTML=cats.map(x=>meter(esc(x[0]),`${fmt(x[1])} (${Math.round(x[1]/tot*100)}%)`,x[1]/cats[0][1]*100,COL.expenses)).join("")||'<p class="mute">No spending recorded this month.</p>';
+  const y=view.slice(0,4), data=[...Array(12)].map((_,i)=>{const k=y+"-"+pad(i+1);return months[k]?calc(months[k]):null}), max=Math.max(1,...data.flatMap(c=>c?[c.a.income,c.spending]:[]));
+  let s="";data.forEach((c,i)=>{const x=8+i*25;if(c)s+=`<rect x="${x}" y="${130-c.a.income/max*110}" width="9" height="${c.a.income/max*110}" fill="#bcc5a1"><title>Income ${fmt(c.a.income)}</title></rect><rect x="${x+10}" y="${130-c.spending/max*110}" width="9" height="${c.spending/max*110}" fill="#f5cab5"><title>Spending ${fmt(c.spending)}</title></rect>`;s+=`<text x="${x+10}" y="143" text-anchor="middle">${"JFMAMJJASOND"[i]}</text>`});
+  $("ieChart").innerHTML=`<svg viewBox="0 0 308 148" width="100%" style="font-size:9px" role="img" aria-label="Monthly income and spending">${s}<path d="M4 130H304" stroke="#999"/></svg><div class="mute">${y} · green: income · peach: bills, expenses and debt</div>`;
+}
+
+/* ---------- warnings and before-you-spend ---------- */
+function alerts(c){
+  const m=getM(view), out=[];
+  if(view===curKey()&&today().slice(0,7)===view&&now().getDate()>=4&&(!c.a.income||!c.allocated)) out.push(["warn",`Your ${mLong(view)} budget is not complete: enter your salary and allocate it.`]);
+  if(c.allocated>(c.a.income||c.b.income)&&(c.a.income||c.b.income)) out.push(["bad",`You have allocated ${money(c.allocated-(c.a.income||c.b.income))} more than your income.`]);
+  for(const g of ["bills","expenses","debts"]) for(const r of m.rows[g]){const s=spentOn(m,r.id);
+    if(s>r.budget&&s>0) out.push(["bad",`${rowName(r)}: ${money(s-r.budget)} over budget.`]);
+    else if(g==="expenses"&&r.budget&&s>=r.budget*.8&&s<r.budget) out.push(["warn",`${rowName(r)}: ${Math.round(s/r.budget*100)}% used, ${money(r.budget-s)} left.`]);}
+  const planned=c.b.bills+c.b.expenses, spent=c.a.bills+c.a.expenses;
+  if(planned&&spent>planned) out.push(["bad",`Bills and expenses are ${money(spent-planned)} above plan.`]);
+  if(c.left<0) out.push(["bad",c.a.income?`You have spent or saved ${money(-c.left)} more than you received.`:`Enter the salary you received in the Actual column of Income.`]);
+  else if(c.safe<0) out.push(["bad",`You are using money meant for unpaid bills, savings or debt (${money(-c.safe)} short).`]);
+  if(notice) out.unshift(["bad",notice]);
+  let h=out.map(([k,t])=>`<div class="${k}" style="font-weight:500">⚠ ${esc(t)}</div>`).join("");
+  if(view<curKey()) h=`<div>${unlocked[view]?"Editing a past month.":"Past month, kept read-only."} <button id="unlock">${unlocked[view]?"Lock again":"Edit this month"}</button></div>`+h;
+  $("alerts").innerHTML=h?`<div class="pad" style="margin-bottom:12px">${h}</div>`:"";
+  const u=$("unlock"); if(u) u.onclick=()=>{unlocked[view]=!unlocked[view];render()};
+}
+function advise(k,catId,a,ignore){
+  const m=getM(k), f=findRow(m,catId); if(!f||!a) return "";
+  const spent=sum([spentOn(m,catId),-(ignore&&ignore.cat===catId?ignore.amt:0)]), rem=sum([f.r.budget,-spent]), c=calc(m);
+  const avail=sum([c.left,ignore?ignore.amt:0]), after=sum([avail,-a]);
+  const lines=[`${rowName(f.r)} budget: ${money(f.r.budget)} · Already spent: ${money(spent)} · Remaining: ${money(rem)}`];
+  if(f.g==="savings") lines.push("This is money set aside as savings.");
+  else if(!f.r.budget) lines.push("⚠ No budget is set for this category.");
+  else if(a>rem) lines.push(`✗ Over budget by ${money(a-rem)}.`);
+  else if(spent+a>=f.r.budget*.8) lines.push(`⚠ It fits, but leaves only ${money(rem-a)} in this category.`);
+  else lines.push(`✓ It fits. ${money(rem-a)} would remain in this category.`);
+  if(after<0) lines.push(`✗ You do not have enough money: you would be ${money(-after)} short.`);
+  else{ /* reserve = what other unpaid bills, savings and debts still need */
+    const own=f.g!=="expenses"&&!f.r.paid?Math.max(0,f.r.budget-spent):0, others=sum([c.reserved,-own]);
+    lines.push(after<others?`✗ This would use ${money(others-after)} meant for unpaid bills, savings or debt.`:`Money left afterwards: ${money(after)} (${money(others)} still reserved for other priorities).`);
+  }
+  return lines.join("\n");
+}
+function options(sel){
+  const m=getM(view), keep=sel.value;
+  sel.innerHTML='<option value="">Choose…</option>'+[["expenses","Expenses"],["bills","Bills"],["savings","Savings"],["debts","Debt"]].map(([g,l])=>`<optgroup label="${l}">${m.rows[g].map(r=>`<option value="${r.id}">${esc(rowName(r))}</option>`).join("")}</optgroup>`).join("");
+  sel.value=keep; if(sel.selectedIndex<0) sel.value="";
+}
+function before(){
+  options($("chkCat"));
+  const m=getM(view);
+  $("verdict").textContent=advise(view,$("chkCat").value,num($("chkAmt").value))||"Choose a category and an amount to check a purchase before you make it.";
+  const rows=["expenses","bills"].flatMap(g=>m.rows[g]).map(r=>({r,s:spentOn(m,r.id)})).filter(x=>x.r.budget||x.s);
+  $("avail").innerHTML=rows.length?`<tr><th>Category</th><th class="r">Budget</th><th class="r">Spent</th><th class="r">Remaining</th></tr>`+rows.map(({r,s})=>`<tr><td>${esc(rowName(r))}</td><td class="r">${fmt(r.budget)}</td><td class="r">${fmt(s)}</td><td class="r ${s>r.budget?"bad":r.budget&&s>=r.budget*.8?"warn":""}">${fmt(r.budget-s)}</td></tr>`).join(""):'<tr><td class="mute">Enter category budgets and they will appear here.</td></tr>';
+}
+
+/* ---------- transaction log ---------- */
+function txList(){
+  const m=getM(view), list=txOf(m).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)), dis=locked()?"disabled":"";
+  $("txList").innerHTML=`<tr><th>Date</th><th>Description</th><th>Category</th><th class="r">Amount</th><th>Payment method</th><th>Notes</th><th></th></tr>`+(list.map(t=>{const f=findRow(m,t.cat);return `<tr><td style="white-space:nowrap">${new Date(t.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</td><td>${esc(t.desc)}</td><td>${esc(f?rowName(f.r):"")}</td><td class="r">${fmt(t.amt)}</td><td>${esc(t.method)}</td><td>${esc(t.notes)}</td><td style="white-space:nowrap">${t.manual?"":`<button class="x" data-edit="${t.id}" ${dis} aria-label="Edit">✎</button>`}<button class="x" data-rm="${t.id}" ${dis} aria-label="Delete">×</button></td></tr>`}).join("")||`<tr><td colspan="7" class="mute">No transactions in ${mLong(view)} yet.</td></tr>`);
+}
+function setDate(){const t=today();$("fDate").value=t.slice(0,7)===view?t:view+"-01"}
+function hint(){const d=$("fDate").value.slice(0,7);if(d>=START)$("fMsg").textContent=advise(d,$("fCat").value,num($("fAmt").value),editing&&editing.month===d?editing:null)}
+function stopEdit(){editing=null;$("fGo").textContent="Add purchase";$("fCancel").hidden=true;$("fDesc").value=$("fAmt").value=$("fNote").value="";setDate()}
+$("txForm").addEventListener("input",hint);
+$("txForm").onsubmit=e=>{
+  e.preventDefault(); if(!ready) return;
+  const date=$("fDate").value, k=date.slice(0,7), a=num($("fAmt").value), cat=$("fCat").value;
+  if(k<START||!a||!cat){$("fMsg").textContent="Enter a date from 2027 onwards, a category and an amount above zero.";return}
+  if(k<curKey()&&!unlocked[k]){$("fMsg").textContent=`${mLong(k)} is locked. Open it and press "Edit this month" first.`;return}
+  const m=editM(k);
+  if(!findRow(m,cat)){$("fMsg").textContent=`That category does not exist in ${mLong(k)}.`;return}
+  const note=advise(k,cat,a,editing&&editing.month===k?editing:null);
+  if(editing&&months[editing.month]){delete months[editing.month].tx[editing.id];save(editing.month)}
+  m.tx[uid()]={date,desc:$("fDesc").value.trim(),cat,amt:a,method:$("fPay").value,notes:$("fNote").value.trim()};
+  save(k); stopEdit(); view=k; render();
+  $("fMsg").textContent="Saved. Before this purchase:\n"+note;
+};
+$("fCancel").onclick=()=>{stopEdit();$("fMsg").textContent=""};
+
+/* ---------- year report ---------- */
+function yearData(y){
+  const keys=Object.keys(months).filter(k=>k.startsWith(y)&&k<=curKey()).sort(), rows=keys.map(k=>({k,c:calc(months[k])})), cat={};
+  for(const k of keys){const m=months[k];for(const g of ["bills","expenses"])for(const r of m.rows[g]){const s=spentOn(m,r.id);if(!s&&!r.budget)continue;const x=cat[r.id]||(cat[r.id]={name:rowName(r),g,spent:0,budget:0,over:0});x.name=rowName(r);x.spent+=s;x.budget+=r.budget;if(s>r.budget)x.over+=s-r.budget}}
+  const T=f=>sum(rows.map(f));
+  return{y,rows,cats:Object.values(cat),income:T(x=>x.c.a.income),spent:T(x=>x.c.spending),saved:T(x=>x.c.a.savings),debt:T(x=>x.c.a.debts),used:rows.filter(x=>x.c.a.income||x.c.spending||x.c.a.savings)};
+}
+function advice(d){
+  if(!d.used.length) return ["Recommendations appear once you have records."];
+  const out=[], rate=d.income?d.saved/d.income*100:0;
+  const over=d.cats.filter(c=>c.over).sort((a,b)=>b.over-a.over);
+  if(over.length) out.push(`Cap ${over[0].name}: it went over budget by ${money(over[0].over)}. Check "Before you spend" first.`);
+  if(d.income&&rate<10) out.push(`You saved ${Math.round(rate)}% of income. Try moving at least 10% to savings on payday.`);
+  else if(d.income) out.push(`You saved ${Math.round(rate)}% of income. Keep transferring it on payday, before other spending.`);
+  const wants=d.cats.filter(c=>/dining|entertain|cloth|misc/i.test(c.name)), w=sum(wants.map(c=>c.spent));
+  if(d.spent&&w/d.spent>.2) out.push(`Flexible spending (dining, clothing, entertainment, miscellaneous) was ${Math.round(w/d.spent*100)}% of spending. Set a weekly limit.`);
+  const nb=d.cats.filter(c=>c.spent&&!c.budget); if(nb.length) out.push(`Give a budget to: ${nb.map(c=>c.name).join(", ")}.`);
+  if(d.income&&d.spent+d.saved>d.income) out.push("Spending and savings exceeded income. Cut planned amounts to fit your salary.");
+  return out;
+}
+function year(){
+  const years=[...new Set([...Object.keys(months).map(k=>k.slice(0,4)),curKey().slice(0,4)])].sort(), sel=$("yPick"), keep=years.includes(sel.value)?sel.value:view.slice(0,4);
+  sel.innerHTML=years.map(y=>`<option>${y}</option>`).join(""); sel.value=years.includes(keep)?keep:years[0];
+  const d=yearData(sel.value), top=d.cats.filter(c=>c.spent).sort((a,b)=>b.spent-a.spent).slice(0,5), waste=d.cats.filter(c=>c.over).sort((a,b)=>b.over-a.over);
+  const within=d.used.filter(x=>x.c.a.bills+x.c.a.expenses<=x.c.b.bills+x.c.b.expenses).length; let cum=0;
+  const st=(l,v)=>`<div>${l}<b>${money(v)}</b></div>`;
+  $("yearBody").innerHTML=`<div class="stats">${st("Income received",d.income)}${st("Money spent",d.spent)}${st("Saved this year",d.saved)}${st("Debt paid",d.debt)}</div>
+  <p><b>Budget performance:</b> ${d.used.length?`${within} of ${d.used.length} months with records stayed within the bills and expenses plan.`:"No records yet."}</p>
+  <div class="two"><div><p><b>Largest spending categories</b></p>${top.map(c=>meter(esc(c.name),fmt(c.spent),c.spent/top[0].spent*100,COL.expenses)).join("")||'<p class="mute">None yet.</p>'}</div>
+  <div><p><b>Where money went over budget</b></p>${waste.slice(0,5).map(c=>meter(esc(c.name),"+"+fmt(c.over),c.over/waste[0].over*100,COL.debts)).join("")||'<p class="mute">No overspending recorded.</p>'}</div></div>
+  <p><b>Recommendations</b></p><ul>${advice(d).map(a=>`<li>${esc(a)}</li>`).join("")}</ul>
+  <p><b>Monthly comparison and savings growth</b></p><div class="scroll"><table class="list"><tr><th>Month</th><th class="r">Income</th><th class="r">Planned bills + expenses</th><th class="r">Spent incl. debt</th><th class="r">Saved</th><th class="r">Savings growth</th></tr>${d.rows.map(x=>{cum+=x.c.a.savings;return `<tr><td>${mLong(x.k)}</td><td class="r">${fmt(x.c.a.income)}</td><td class="r">${fmt(x.c.b.bills+x.c.b.expenses)}</td><td class="r">${fmt(x.c.spending)}</td><td class="r">${fmt(x.c.a.savings)}</td><td class="r">${fmt(cum)}</td></tr>`}).join("")}</table></div>
+  <p><b>Year by year</b></p><div class="scroll"><table class="list"><tr><th>Year</th><th class="r">Income</th><th class="r">Spent</th><th class="r">Saved</th><th class="r">Debt paid</th></tr>${years.map(y=>{const z=yearData(y);return `<tr><td>${y}</td><td class="r">${fmt(z.income)}</td><td class="r">${fmt(z.spent)}</td><td class="r">${fmt(z.saved)}</td><td class="r">${fmt(z.debt)}</td></tr>`}).join("")}</table></div>`;
+}
+$("yPick").onchange=year;
+
+/* ---------- render ---------- */
+function banner(){
+  const t=today().slice(0,7);
+  $("banner").textContent=!ready?"Loading your saved records…":t<START?"You are planning ahead: your budget starts January 2027.":"";
+}
+function render(){
+  const c=calc(getM(view));
+  $("mName").textContent=mLong(view).split(" ")[0];
+  const max=shift([curKey(),view,...Object.keys(months)].sort().pop(),1); let opts="";
+  for(let k=START;k<=max;k=shift(k,1)) opts+=`<option value="${k}">${mLong(k)}</option>`;
+  $("mPick").innerHTML=opts; $("mPick").value=view; $("prev").disabled=view<=START;
+  const day=n=>new Date(view+"-"+pad(n)+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  $("d1").textContent=day(1); $("d2").textContent=day(lastDay(view)); $("cur").value=meta.cur||"FCFA"; $("cur").disabled=!ready;
+  $("vIncome").textContent=money(c.a.income); $("vBills").textContent=money(sum([c.a.bills,c.a.expenses])); $("vDebt").textContent=money(c.a.debts); $("vSave").textContent=money(c.a.savings);
+  $("vLeft").textContent=money(c.left); $("vLeft").className="big"+(c.left<0?" bad":"");
+  $("vLeftSub").innerHTML=`Total actual spending: <b>${esc(money(c.spending))}</b><br>Total allocated budget: ${esc(money(c.allocated))}<br>Safe to spend after unpaid bills, savings and debt: <b class="${c.safe<0?"bad":""}">${esc(money(c.safe))}</b>`;
+  GROUPS.forEach(table); donut(c); hbars(c); alerts(c);
+  options($("fCat")); before(); txList(); reports(); year();
+  $("fGo").disabled=!ready;
+  $("arch").innerHTML=`<tr><th>Month</th><th class="r">Income</th><th class="r">Spent</th><th class="r">Saved</th><th class="r">Left</th></tr>`+(Object.keys(months).sort().reverse().map(k=>{const x=calc(months[k]);return `<tr><td><button data-open="${k}">${mLong(k)}</button></td><td class="r">${fmt(x.a.income)}</td><td class="r">${fmt(x.spending)}</td><td class="r">${fmt(x.a.savings)}</td><td class="r">${fmt(x.left)}</td></tr>`}).join("")||'<tr><td colspan="5" class="mute">Months are saved here from January 2027.</td></tr>');
+}
+
+/* ---------- editing ---------- */
+function go(k){notice="";view=k<START?START:k;stopEdit();$("fMsg").textContent="";render()}
+$("prev").onclick=()=>go(shift(view,-1)); $("next").onclick=()=>go(shift(view,1)); $("mPick").onchange=e=>go(e.target.value);
+$("cur").onchange=e=>{meta.cur=e.target.value;save("meta");render()};
+$("chkCat").onchange=before; $("chkAmt").oninput=before;
+function applyChange(el,live){
+  if(locked()) return;
+  if(!live) notice="";
+  const {g,f,id}=el.dataset;
+  if(el.dataset.meta){
+    const key=el.dataset.meta, it=meta.items[id]||(meta.items[id]={});
+    it[key]=num(el.value); if(key==="owed"&&it[key]) it[key]=sum([it[key],paidBefore(id,view,false)]);
+    save("meta"); if(!months[view]){editM();save(view)}
+  }else if(f){
+    const m=editM(), r=m.rows[g].find(r=>r.id===id);
+    if(f==="name") r.name=el.value.trim();
+    else if(f==="paid"){ /* ticking fills Actual with the budget; unticking removes only what the tick added */
+      r.paid=el.checked; const key="typed-"+id;
+      if(el.checked&&r.budget>0&&!spentOn(m,id)) m.tx[key]={date:today().slice(0,7)===view?today():view+"-01",desc:rowName(r),cat:id,amt:r.budget,method:"—",notes:"Ticked as paid",manual:true,auto:true};
+      else if(!el.checked&&m.tx[key]?.auto) delete m.tx[key];
+    }
+    else if(f==="budget") r.budget=num(el.value);
+    else if(g==="income"){r.actual=num(el.value); r.zero=/^\s*0+\s*$/.test(el.value);}
+    else{ /* typed actual is stored as one log entry, so nothing is counted twice */
+      const key="typed-"+id, others=sum(txOf(m).filter(t=>t.cat===id&&t.id!==key).map(t=>t.amt)), want=num(el.value), diff=sum([want,-others]);
+      if(live&&diff<0) return;
+      if(diff>0) m.tx[key]={date:m.tx[key]?.date||(today().slice(0,7)===view?today():view+"-01"),desc:rowName(r),cat:id,amt:diff,method:"—",notes:"Typed into table",manual:true};
+      else delete m.tx[key];
+      if(diff<0) notice=`The log already holds ${money(others)} for ${rowName(r)}. To lower it, edit or delete a purchase in the Daily expenditure tracker.`;
+    }
+    save(view);
+  }else return;
+  render();
+}
+$("top").addEventListener("input",e=>{if(e.target.matches("input[type=text]"))applyChange(e.target,true)});
+$("top").addEventListener("change",e=>{if(e.target.matches("input"))applyChange(e.target)});
+$("top").addEventListener("focusout",()=>setTimeout(()=>{if(ready&&!document.activeElement?.matches("#top input"))render()},0));
+$("top").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[type=text]"))e.target.blur()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  const d=b.dataset;
+  if(d.open){go(d.open);$("top").scrollIntoView();return}
+  if(locked()) return;
+  if(d.add){const id=uid();editM().rows[d.add].push({id,name:"",budget:0,actual:0,paid:false});save(view);render();document.querySelector(`input[data-id="${id}"][data-f="name"]`)?.focus()}
+  else if(d.del){
+    const m=editM();
+    if(txOf(m).some(t=>t.cat===d.id)){b.title="";alerts(calc(m));$("alerts").insertAdjacentHTML("afterbegin",'<div class="pad bad">This category has purchases this month. Delete or move them in the log first.</div>');$("alerts").scrollIntoView();return}
+    if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Remove?";b.className="x bad";return}
+    m.rows[d.del]=m.rows[d.del].filter(r=>r.id!==d.id);save(view);render();
+  }else if(d.rm){
+    if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Delete?";b.className="x bad";return}
+    delete editM().tx[d.rm];save(view);render();
+  }else if(d.edit){
+    const t=getM(view).tx[d.edit]; editing={id:d.edit,month:view,cat:t.cat,amt:t.amt};
+    $("fDate").value=t.date;$("fDesc").value=t.desc;$("fCat").value=t.cat;$("fAmt").value=t.amt;$("fPay").value=t.method;$("fNote").value=t.notes;
+    $("fGo").textContent="Save changes";$("fCancel").hidden=false;$("log").scrollIntoView();
+  }
+});
+
+/* ---------- downloads ---------- */
+const give=(filename,data)=>dl.save({filename,data}).catch(()=>{});
+const csv=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+$("dlCsv").onclick=()=>give("transactions.csv","Month,Date,Description,Category,Amount,Payment method,Notes\n"+Object.keys(months).sort().flatMap(k=>txOf(months[k]).sort((a,b)=>a.date.localeCompare(b.date)).map(t=>{const f=findRow(months[k],t.cat);return [k,t.date,t.desc,f?f.r.name:"",t.amt,t.method,t.notes].map(csv).join(",")})).join("\n"));
+$("dlJson").onclick=()=>give("budget-backup.json",JSON.stringify({meta,months},null,1));
+$("dlReport").onclick=()=>give("financial-report-"+$("yPick").value+".html",`<!DOCTYPE html><meta charset="utf-8"><title>Report ${$("yPick").value}</title><style>body{font-family:sans-serif;max-width:800px;margin:20px auto}td,th{border-bottom:1px solid #ddd;padding:4px 10px;text-align:right}.meter{height:6px;background:#eee}.meter i{display:block;height:100%}</style><h1>Financial report ${$("yPick").value}</h1>${$("yearBody").innerHTML}`);
+
+/* ---------- start ---------- */
+async function start(){
+  setDate(); render();
+  if(!session){location.replace("index.html");return}
+  dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data])),l=document.createElement("a");l.href=u;l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
+  $("dlCsv").hidden=$("dlJson").hidden=$("dlReport").hidden=false;
+  onSignedOut=()=>location.replace("index.html");
+  db=financeStore();
+  let gotM=false, gotS=false;
+  const slow=setTimeout(()=>{if(!ready)$("banner").textContent="Your records can't be reached yet. Editing stays off until they load, so nothing gets overwritten."},10000);
+  const typing=()=>document.activeElement&&document.activeElement.matches("input[type=text]");
+  function arrived(){
+    if(!gotM||!gotS) return;
+    if(!ready){ready=true;clearTimeout(slow);ensureMonths();banner()}
+    if(!typing()) render();
+  }
+  const fail=()=>{ready=false;$("banner").textContent="Lost access to your saved records. Close and reopen this page.";render()};
+  db.doc("settings/main").onSnapshot(s=>{
+    if(!gotS&&s.metadata.fromCache&&!s.exists) return;
+    if(s.exists&&!dirty.meta&&!busy.meta) meta=JSON.parse(JSON.stringify({cur:"FCFA",items:{},...s.data()}));
+    if(!s.metadata.fromCache) gotS=true; arrived();
+  },fail);
+  db.collection("months").onSnapshot(s=>{
+    for(const d of s.docs) if(!dirty[d.id]&&!busy[d.id]) months[d.id]=JSON.parse(JSON.stringify({rows:{},tx:{},...d.data()}));
+    if(!s.metadata.fromCache) gotM=true; arrived();
+  },fail);
+}
+/* a page left open rolls into the new month */
+let lastDate=today();
+setInterval(()=>{if(today()!==lastDate){const was=lastDate.slice(0,7);lastDate=today();if(ready){ensureMonths();if(today().slice(0,7)!==was)view=curKey();banner();render()}}},60000);
+start();
+</script>
+</body>
+</html>
