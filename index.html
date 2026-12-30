@@ -4,7 +4,7 @@
 <title>My Life OS</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
 </head><body>
 <div id="bg" aria-hidden="true"><div class="photo back"></div><div class="photo"></div><i></i><i></i><i></i></div>
 <div id="splash" aria-hidden="true"><div class="photo"></div><div class="st"><b>MY LIFE OS</b><span id="splashName"></span><u></u></div></div>
@@ -15,7 +15,7 @@
 <form id="login" class="glass pad"><input id="email" type="email" placeholder="Email" autocomplete="email" required>
 <input id="pass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
 <button class="go">Sign in</button><button type="button" id="signup">Create account</button><button type="button" id="forgot">Forgot password</button></form></section>
-<section id="newpass" class="solo" hidden><h1>Choose a new password</h1><form id="pwForm" class="glass pad"><input id="pw" type="password" minlength="8" required autocomplete="new-password"><button class="go">Save</button></form></section>
+<section id="newpass" class="solo" hidden><h1>Choose a new password</h1><form id="pwForm" class="glass pad"><input id="pw" type="password" minlength="8" required autocomplete="new-password"><button class="go">Save</button><button type="button" id="pwBack">Cancel</button></form></section>
 
 <div id="app" hidden>
 <nav aria-label="Main">
@@ -63,7 +63,7 @@
 <section data-view="settings" hidden><h1>Settings</h1><div class="cols">
 <div class="glass pad"><p class="tag">My profile</p><div class="avatar big photo"></div><label class="btn go">Choose my photo<input id="photo" type="file" accept="image/*" hidden></label><form id="nameForm"><input id="name" type="text" placeholder="Your name"><button>Save name</button></form></div>
 <div class="glass pad"><p class="tag">Reminders</p><p id="pushState"></p><button id="push" class="go">Turn on notifications</button><button type="button" id="sPause" class="wide"></button></div>
-<div class="glass pad"><p class="tag">Account</p><button id="out">Sign out</button></div>
+<div class="glass pad"><p class="tag">Account</p><button type="button" id="chpw">Change password</button> <button id="out">Sign out</button></div>
 </div></section>
 <section data-view="money" hidden><iframe id="moneyFrame" title="Money"></iframe></section>
 </main>
@@ -77,4 +77,4 @@
 </form></dialog>
 </div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=9"></script><script src="app.js?v=9"></script></body></html>
+<script src="core.js?v=10"></script><script src="app.js?v=10"></script></body></html>

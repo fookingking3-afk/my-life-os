@@ -335,9 +335,11 @@ const creds=()=>({email:$("email").value.trim(),password:$("pass").value});
 $("login").onsubmit=async e=>{e.preventDefault();say("Signing in…");try{keep(await auth("token?grant_type=password",creds()));say("");show()}catch(x){say(x.message)}};
 $("signup").onclick=async()=>{if(!$("login").reportValidity())return;try{const j=await auth("signup?redirect_to="+encodeURIComponent(here()),creds());if(j.access_token){keep(j);say("");show()}else say("Check your email and tap the confirmation link, then sign in.")}catch(x){say(x.message)}};
 $("forgot").onclick=async()=>{if(!$("email").reportValidity())return;try{await auth("recover?redirect_to="+encodeURIComponent(here()),{email:$("email").value.trim()});say("If that account exists, a reset link is on its way.")}catch(x){say(x.message)}};
-$("pwForm").onsubmit=async e=>{e.preventDefault();try{await auth("user",{password:$("pw").value},session.access);say("Password changed.");show()}catch(x){say(x.message)}};
+$("pwForm").onsubmit=async e=>{e.preventDefault();try{await api("records?select=id&limit=1");await auth("user",{password:$("pw").value},session.access);$("pw").value="";say("Password changed.");show();setTimeout(()=>say(""),4000)}catch(x){say(x.message)}};
 $("taskForm").onsubmit=e=>{e.preventDefault();add("tasks","task",{title:$("tTitle").value.trim(),done:false,time:$("tTime").value},$("tDate").value);$("tTitle").value=$("tTime").value=""};
 $("eventForm").onsubmit=e=>{e.preventDefault();add("calendar","event",{title:$("eTitle").value.trim(),time:$("eTime").value},$("eDate").value);$("eTitle").value=$("eTime").value=""};
+$("chpw").onclick=()=>{say("");show(true)};
+$("pwBack").onclick=()=>{$("pw").value="";say("");show()};
 $("out").onclick=()=>{if(outbox.length&&$("out").textContent==="Sign out"){$("out").textContent="Unsynced changes will be lost. Sign out?";return}signOut()};
 addEventListener("online",sync); addEventListener("focus",sync); setInterval(()=>{if(!document.hidden)sync()},60000); setInterval(()=>{if(session&&!document.hidden)render()},30000);
 photo(); // before anything else loads, so the opening screen shows the picture
