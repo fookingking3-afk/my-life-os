@@ -47,7 +47,7 @@ function item(r,label,check){
 }
 const nice=d=>new Date(d+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 function render(){
-  money();
+  money(); schedule();
   const now=new Date(), today=iso(now), live=Object.values(records).filter(r=>!r.deleted_at);
   $("hello").textContent=(now.getHours()<12?"Good morning":now.getHours()<18?"Good afternoon":"Good evening")+" 👋";
   $("date").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
@@ -58,6 +58,40 @@ function render(){
   $("tasks").replaceChildren(...tasks.filter(r=>!r.data.done||r.occurs_on>=today).map(r=>item(r,`${r.data.title} · ${r.occurs_on===today?"Today":nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}${r.occurs_on<today?" (overdue)":""}`,true)));
   $("events").replaceChildren(...live.filter(r=>r.kind==="event"&&r.occurs_on>=today).sort((a,b)=>(a.occurs_on+a.data.time).localeCompare(b.occurs_on+b.data.time)).map(r=>item(r,`${r.data.title} · ${nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}`)));
 }
+/* weekly schedule: the server sends a notice 5 minutes before and at each start time */
+let editing=null;
+const weekday=d=>String(d.getDay()||7);
+async function slotId(day,start){ // same id rule as the first import, so a time is never duplicated
+  const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${session.user}:slot:${day}:${start}`)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20,32)}`;
+}
+const settings=()=>Object.values(records).find(r=>r.kind==="schedule_settings"&&!r.deleted_at);
+function schedule(){
+  const now=new Date(), day=$("sDay").value, hm=now.toTimeString().slice(0,5), today=day===weekday(now);
+  const list=Object.values(records).filter(r=>r.kind==="slot"&&!r.deleted_at&&r.data.day===day).sort((a,b)=>a.data.start.localeCompare(b.data.start));
+  const paused=!!settings()?.data.paused, later=list.map(r=>r.data.from).filter(f=>f>iso(now)).sort()[0];
+  $("sPause").textContent=paused?"Turn schedule reminders on":"Pause schedule reminders";
+  $("sNote").textContent=paused?"Schedule reminders are paused.":later?`Some activities start reminding on ${nice(later)}.`:"Reminders 5 minutes before and at the start.";
+  $("slots").replaceChildren(...list.map((r,i)=>{
+    const {start,end,title,from}=r.data, li=item(r,`${start}${end&&end!==start?"–"+end:""}  ${title}`), s=li.querySelector("span");
+    const until=end>start?end:list[i+1]?.data.start||"24:00";
+    if(today&&start<=hm&&hm<until&&!(from>iso(now))) li.className="now";
+    s.className="tap"; s.onclick=()=>{editing=r;$("sStart").value=start;$("sEnd").value=end;$("sTitle").value=title;$("sSave").textContent="Save"};
+    return li;
+  }));
+}
+function resetSlot(){editing=null;$("sStart").value=$("sEnd").value=$("sTitle").value="";$("sSave").textContent="Add"}
+$("sDay").onchange=()=>{resetSlot();schedule()};
+$("sPause").onclick=()=>{const r=settings();if(r)edit(r,{data:{paused:!r.data.paused}});else add("schedule","schedule_settings",{paused:true},null)};
+$("slotForm").onsubmit=async e=>{
+  e.preventDefault(); const day=$("sDay").value, data={day,start:$("sStart").value,end:$("sEnd").value,title:$("sTitle").value.trim()};
+  if(editing){const r=records[editing.id]||editing;edit(r,{data:{...r.data,...data}})}
+  else{const id=await slotId(day,data.start), old=records[id];
+    if(old) edit(old,{data:{...old.data,...data},deleted_at:null});
+    else change({id,module:"schedule",kind:"slot",data,occurs_on:null,remind_at:null,version:1,deleted_at:null})}
+  resetSlot();
+};
+
 function money(){
   const t=iso(new Date()).slice(0,7), k=t<"2027-01"?"2027-01":t, all=Object.values(records);
   const m=all.find(r=>r.kind==="budget_month"&&r.data.month===k)?.data, cur=all.find(r=>r.kind==="finance_settings")?.data.cur||"FCFA";
@@ -86,7 +120,7 @@ async function notifications(ask){
 $("push").onclick=()=>notifications(true);
 function show(recovering){
   $("auth").hidden=!!session; $("newpass").hidden=!recovering; $("app").hidden=!session||!!recovering;
-  if(session&&!recovering){$("tDate").value=$("eDate").value=iso(new Date());render();sync();notifications()}
+  if(session&&!recovering){$("tDate").value=$("eDate").value=iso(new Date());$("sDay").value=weekday(new Date());render();sync();notifications()}
 }
 
 const creds=()=>({email:$("email").value.trim(),password:$("pass").value});
