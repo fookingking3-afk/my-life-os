@@ -4,7 +4,7 @@
 <title>My Life OS</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head><body>
 <div id="bg" aria-hidden="true"><div class="photo back"></div><div class="photo"></div><i></i><i></i><i></i></div>
 <div id="splash" aria-hidden="true"><div class="photo"></div><div class="st"><b>MY LIFE OS</b><span id="splashName"></span><u></u></div></div>
@@ -27,10 +27,19 @@
 </nav>
 
 <main>
-<section data-view="home" class="home">
-<header><div><p class="mute" id="date"></p><h1 id="hello"></h1><a id="chip" href="#/tasks"></a></div><a href="#/settings" class="avatar photo" aria-label="Settings and photo"></a></header>
-<div class="stage"><div class="deckbar"><span class="clock" id="clock"></span><button type="button" id="toNow">Back to now</button><span class="arrows"><button type="button" id="prev" aria-label="Previous activity">‹</button><button type="button" id="nextBtn" aria-label="Next activity">›</button></span></div>
+<section data-view="home">
+<header><div><p class="mute" id="date"></p><h1 id="hello"></h1></div><a href="#/settings" class="avatar photo" aria-label="Settings and photo"></a></header>
+<div class="window" aria-hidden="true"></div>
+<div class="dash">
+<a class="glass hero" href="#/schedule"><div><p class="tag">Now</p><h2 id="nowTitle"></h2><p class="mute" id="nowTime"></p><p class="next"><span class="tag">Next</span> <span id="nextText"></span></p></div><div class="clock" id="clock"></div><div class="bar"><i id="nowBar"></i></div></a>
+<a class="glass rings" href="#/tasks"><figure><div class="ring" id="dayRing"><b></b></div><figcaption>Day</figcaption></figure><figure><div class="ring alt" id="taskRing"><b></b></div><figcaption id="progText">Tasks</figcaption></figure></a>
+<a class="glass money" href="finance.html"><p class="tag">Money · <span id="mMonth"></span></p><h2 id="mLeft"></h2><p class="mute" id="money"></p><div class="bar two"><i id="mSpent"></i><i id="mSaved"></i></div></a>
+<div class="today"><div class="deckbar"><p class="tag">My activities today</p><button type="button" id="toNow">Back to now</button><span class="arrows"><button type="button" id="prev" aria-label="Previous activity">‹</button><button type="button" id="nextBtn" aria-label="Next activity">›</button></span></div>
 <div id="deck" tabindex="0" aria-label="Today's activities. Swipe to see more."></div></div>
+<a class="glass week" href="#/schedule"><p class="tag">Teaching hours this week</p><div id="chart"></div></a>
+<a class="glass tasksum" href="#/tasks"><p class="tag">Tasks</p><ul id="homeTasks"></ul></a>
+<a class="glass appts" href="#/tasks"><p class="tag">Appointments</p><ul id="homeEvents"></ul></a>
+</div>
 <p class="mute foot" id="sync"></p>
 </section>
 
@@ -61,4 +70,4 @@
 </form></dialog>
 </div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=7"></script><script src="app.js?v=7"></script></body></html>
+<script src="core.js?v=8"></script><script src="app.js?v=8"></script></body></html>

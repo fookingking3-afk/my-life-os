@@ -1,4 +1,4 @@
-const C="lifeos-v8", F=["./","index.html","app.js?v=7","core.js?v=7","finance.html","app.css?v=7","finance-store.js?v=7","manifest.webmanifest","icon-192.png","icon-512.png"];
+const C="lifeos-v9", F=["./","index.html","app.js?v=8","core.js?v=8","finance.html","app.css?v=8","finance-store.js?v=8","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))));self.skipWaiting()});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // open from the saved copy at once, so a slow or blocked host never leaves a blank screen.

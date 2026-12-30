@@ -67,20 +67,49 @@ function render(){
   if(document.activeElement!==$("name")) $("name").value=name;
   photo();
 
+  const list=daySlots(weekday(now)), until=i=>list[i].data.end>list[i].data.start?list[i].data.end:list[i+1]?.data.start||"24:00";
+  const at=list.reduce((found,r,i)=>r.data.start<=hm&&hm<until(i)?i:found,-1), cur=list[at];
+  $("nowTitle").textContent=cur?cur.data.title:"Free time";
+  $("nowTime").textContent=cur?span(cur):"Nothing planned right now";
+  $("nowBar").style.width=cur?Math.min(100,(mins(hm)-mins(cur.data.start))/(mins(until(at))-mins(cur.data.start))*100)+"%":"0";
+  let next=list.find(r=>r.data.start>hm), label="";
+  if(!next){next=daySlots(String(+weekday(now)%7+1))[0];label="tomorrow "}
+  $("nextText").textContent=next?`${next.data.title} · ${label}${next.data.start}`:"Nothing yet";
+  const done=list.filter((r,i)=>until(i)<=hm).length;
+  ring("dayRing",list.length?done/list.length*100:0);
   deck(now);
+
+  const hours=DAYS.map((n,i)=>daySlots(String(i+1)).filter(r=>/Form|Evening school classes|Other school/.test(r.data.title)).reduce((s,r)=>s+Math.max(0,mins(r.data.end||r.data.start)-mins(r.data.start))/60,0));
+  const max=Math.max(1,...hours);
+  $("chart").replaceChildren(...hours.map((h,i)=>{const d=el("div",null,String(i+1)===weekday(now)?"on":""), bar=el("i");bar.style.height=Math.max(3,h/max*75)+"%";d.append(el("span",h?+h.toFixed(1)+"h":""),bar,el("span",DAYS[i]));return d}));
 
   const tasks=live("task").sort((a,b)=>a.occurs_on.localeCompare(b.occurs_on));
   const todays=tasks.filter(r=>r.occurs_on===today), ok=todays.filter(r=>r.data.done).length;
+  ring("taskRing",todays.length?ok/todays.length*100:0); $("progText").textContent=todays.length?`${ok} of ${todays.length} tasks`:"No tasks";
   const open=tasks.filter(r=>!r.data.done||r.occurs_on>=today);
   const events=live("event").filter(r=>r.occurs_on>=today).sort((a,b)=>(a.occurs_on+a.data.time).localeCompare(b.occurs_on+b.data.time));
   const tText=r=>`${r.data.title} · ${r.occurs_on===today?"Today":nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}${r.occurs_on<today&&!r.data.done?" (overdue)":""}`;
   const eText=r=>`${r.data.title} · ${nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}`;
-  const due=tasks.filter(r=>r.occurs_on<=today&&!r.data.done).length, soon=events.filter(r=>r.occurs_on===today).length;
-  $("chip").textContent=[due?`${due} task${due>1?"s":""} to do`:"",soon?`${soon} appointment${soon>1?"s":""} today`:""].filter(Boolean).join(" · ")||"+ Add a task or appointment";
+  fill("homeTasks",open.filter(r=>!r.data.done).slice(0,4).map(r=>el("li",tText(r))),"Nothing to do. Tap to add.");
+  fill("homeEvents",events.slice(0,4).map(r=>el("li",eText(r))),"None coming up. Tap to add.");
   $("tasks").replaceChildren(...open.map(r=>item(r,tText(r),true)));
   $("events").replaceChildren(...events.map(r=>item(r,eText(r))));
-  schedule();
+  money(); schedule();
 }
+function ring(id,p){$(id).style.setProperty("--p",p);$(id).firstElementChild.textContent=Math.round(p)+"%"}
+function money(){
+  const t=iso(new Date()).slice(0,7), k=t<"2027-01"?"2027-01":t, all=live("budget_month");
+  const m=all.find(r=>r.data.month===k)?.data, cur=live("finance_settings")[0]?.data.cur||"FCFA";
+  const f=n=>Math.round(n).toLocaleString("en-US")+" "+cur;
+  $("mMonth").textContent=new Date(k+"-15T12:00").toLocaleDateString("en-GB",{month:"long"});
+  if(!m){$("mLeft").textContent="No budget yet";$("money").textContent="Tap to start one.";return}
+  const tx=Object.values(m.tx||{}), group=g=>{const ids=new Set((m.rows[g]||[]).map(r=>r.id));return tx.filter(x=>ids.has(x.cat)).reduce((s,x)=>s+x.amt,0)};
+  const income=m.rows.income.reduce((s,r)=>s+(r.actual>0?r.actual:r.zero?0:r.budget),0), saved=group("savings"), spent=group("bills")+group("expenses")+group("debts");
+  $("mLeft").textContent=f(income-spent-saved);
+  $("money").textContent=`left · Spent ${f(spent)} · Saved ${f(saved)}`;
+  $("mSpent").style.width=(income?Math.min(100,spent/income*100):0)+"%"; $("mSaved").style.width=(income?Math.min(100,saved/income*100):0)+"%";
+}
+
 /* home: today's activities as floating cards; the current one is centred until you swipe */
 let cards=[], focusAt=0, built="", touched=0;
 const long=m=>m>=60?`${Math.floor(m/60)}h${m%60?" "+m%60+"m":""}`:`${m} min`;
