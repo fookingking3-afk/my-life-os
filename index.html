@@ -34,4 +34,6 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;align-items
 <div class="card"><h2 class="blue">Appointments</h2><div class="pad"><form id="eventForm"><input id="eTitle" type="text" placeholder="Appointment" required><input id="eDate" type="date" required><input id="eTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="events"></ul></div></div>
 </div>
 <p><button id="out">Sign out</button></p>
-</section></main><script src="core.js"></script><script src="app.js"></script></body></html>
+</section></main><div id="fail" hidden style="padding:20px;font:16px system-ui"><p>Life OS could not start.</p><p id="failWhy" style="color:#777"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
+<script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
+<script src="core.js?v=3"></script><script src="app.js?v=3"></script></body></html>
