@@ -59,3 +59,31 @@ label.f{width:100%}label.h{flex:1;min-width:130px}label.f input,label.h input{di
 @media(min-width:760px){.dash{grid-template-columns:repeat(6,minmax(0,1fr))}.hero{grid-column:span 4}.rings{grid-column:span 2}.money{grid-column:span 2}.today{grid-column:span 4;grid-row:span 3}.week,.tasksum,.appts{grid-column:span 2}}
 @media(min-width:900px){nav{top:50%;bottom:auto;right:auto;left:18px;transform:translateY(-50%);flex-direction:column;gap:10px;padding:14px 8px}main{padding:28px 30px 40px 120px;max-width:1300px}#bg .photo{opacity:.6;left:38%;background-position:50% 25%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}#splash .photo{background-size:contain;background-repeat:no-repeat;background-position:50% 0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#splash{display:none}}
+
+/* home: the photo is shown in full, the other pages dim it */
+#bg .photo{transition:opacity .5s}#bg .photo.back{display:none}
+body[data-v=home] #bg .photo{opacity:1;filter:none}
+body[data-v=home] #bg:after{background:linear-gradient(180deg,rgba(8,10,15,.45),rgba(8,10,15,0) 22%,rgba(8,10,15,0) 45%,rgba(8,10,15,.75) 82%,#0b0d12)}
+#bg i{z-index:1}
+.home:not([hidden]){display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - 104px - env(safe-area-inset-bottom));height:calc(100dvh - env(safe-area-inset-top) - 104px - env(safe-area-inset-bottom));min-height:520px}
+body[data-v=home] main{padding-bottom:0}
+header{align-items:flex-start;text-shadow:0 1px 10px rgba(0,0,0,.8)}header .mute{color:#e7e5e2}
+#chip{display:inline-block;margin-top:8px;font-size:13px;padding:6px 12px;border-radius:20px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);text-shadow:none}
+.stage{margin:auto -14px 0;height:56%;min-height:330px;display:flex;flex-direction:column}
+.deckbar{display:flex;align-items:center;gap:10px;padding:0 20px}.deckbar .clock{position:static;margin-right:auto;text-shadow:0 1px 10px rgba(0,0,0,.8)}.deckbar button{padding:6px 14px;background:var(--glass)}.arrows{display:none;gap:6px}
+#deck{--w:min(72vw,340px);flex:1;position:relative;display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:14px 0 6px;perspective:1100px;outline:0}
+#deck::-webkit-scrollbar{display:none}#deck:before,#deck:after{content:"";flex:0 0 calc((100% - var(--w))/2)}
+#deck article{flex:0 0 var(--w);position:relative;scroll-snap-align:center;scroll-snap-stop:always;display:flex;cursor:pointer}
+.tilt{flex:1;display:flex;margin:0 -4px;will-change:transform}
+.float{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px;overflow:hidden;animation:float 7s ease-in-out infinite;margin:4px 0 8px}
+.float h2{font-size:22px;font-weight:400;overflow-wrap:anywhere}.float .big{font-size:52px;font-weight:200;line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums}
+.float .bar{flex:none;margin:8px 0}.float .note{margin:6px 0 0}
+#deck article.now .float{border-color:rgba(255,106,77,.75);box-shadow:0 20px 44px rgba(0,0,0,.45),0 0 34px rgba(255,106,77,.28)}#deck article.done .float{filter:saturate(.3) brightness(.8)}
+.home .foot{margin:0}
+/* money, inside the app */
+section[data-view=money] iframe{position:fixed;border:0;left:0;width:100%;top:env(safe-area-inset-top);height:calc(100% - env(safe-area-inset-top) - 84px - env(safe-area-inset-bottom));color-scheme:dark}
+@media(min-width:900px){
+.home:not([hidden]){height:calc(100vh - 56px)}.stage{margin:auto -30px 0;height:48%}#deck{--w:360px}.arrows{display:flex}
+#bg .photo{left:0;-webkit-mask-image:linear-gradient(90deg,transparent calc(50% - 40vh),#000 calc(50% - 26vh),#000 calc(50% + 26vh),transparent calc(50% + 40vh));mask-image:linear-gradient(90deg,transparent calc(50% - 40vh),#000 calc(50% - 26vh),#000 calc(50% + 26vh),transparent calc(50% + 40vh));background-size:auto 100%;background-repeat:no-repeat;background-position:50% 0}
+#bg .photo.back{display:block;background-size:cover;filter:blur(40px) brightness(.45)!important}
+section[data-view=money] iframe{left:100px;width:calc(100% - 100px);top:0;height:100%}}

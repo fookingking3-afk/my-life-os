@@ -4,9 +4,9 @@
 <title>My Life OS</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 </head><body>
-<div id="bg" aria-hidden="true"><div class="photo"></div><i></i><i></i><i></i></div>
+<div id="bg" aria-hidden="true"><div class="photo back"></div><div class="photo"></div><i></i><i></i><i></i></div>
 <div id="splash" aria-hidden="true"><div class="photo"></div><div class="st"><b>MY LIFE OS</b><span id="splashName"></span><u></u></div></div>
 <div id="fail" hidden><p>Life OS could not start.</p><p id="failWhy"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
 <p id="msg" role="status"></p>
@@ -22,22 +22,15 @@
 <a href="#/" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span>Home</span></a>
 <a href="#/schedule" data-nav="schedule"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Schedule</span></a>
 <a href="#/tasks" data-nav="tasks"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10M4 20h16"/></svg><span>Tasks</span></a>
-<a href="finance.html"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M16 15h2"/></svg><span>Money</span></a>
+<a href="#/money" data-nav="money"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M16 15h2"/></svg><span>Money</span></a>
 <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></a>
 </nav>
 
 <main>
-<section data-view="home">
-<header><div><p class="mute" id="date"></p><h1 id="hello"></h1></div><a href="#/settings" class="avatar photo" aria-label="Settings and photo"></a></header>
-<div class="dash">
-<a class="glass hero" href="#/schedule"><div><p class="tag">Now</p><h2 id="nowTitle"></h2><p class="mute" id="nowTime"></p><p class="next"><span class="tag">Next</span> <span id="nextText"></span></p></div><div class="clock" id="clock"></div><div class="bar"><i id="nowBar"></i></div></a>
-<a class="glass rings" href="#/tasks"><figure><div class="ring" id="dayRing"><b></b></div><figcaption>Day</figcaption></figure><figure><div class="ring alt" id="taskRing"><b></b></div><figcaption id="progText">Tasks</figcaption></figure></a>
-<a class="glass money" href="finance.html"><p class="tag">Money · <span id="mMonth"></span></p><h2 id="mLeft"></h2><p class="mute" id="money"></p><div class="bar two"><i id="mSpent"></i><i id="mSaved"></i></div></a>
-<a class="glass today" href="#/schedule"><p class="tag">My activities today</p><ol id="timeline"></ol></a>
-<a class="glass week" href="#/schedule"><p class="tag">Teaching hours this week</p><div id="chart"></div></a>
-<a class="glass tasksum" href="#/tasks"><p class="tag">Tasks</p><ul id="homeTasks"></ul></a>
-<a class="glass appts" href="#/tasks"><p class="tag">Appointments</p><ul id="homeEvents"></ul></a>
-</div>
+<section data-view="home" class="home">
+<header><div><p class="mute" id="date"></p><h1 id="hello"></h1><a id="chip" href="#/tasks"></a></div><a href="#/settings" class="avatar photo" aria-label="Settings and photo"></a></header>
+<div class="stage"><div class="deckbar"><span class="clock" id="clock"></span><button type="button" id="toNow">Back to now</button><span class="arrows"><button type="button" id="prev" aria-label="Previous activity">‹</button><button type="button" id="nextBtn" aria-label="Next activity">›</button></span></div>
+<div id="deck" tabindex="0" aria-label="Today's activities. Swipe to see more."></div></div>
 <p class="mute foot" id="sync"></p>
 </section>
 
@@ -56,6 +49,7 @@
 <div class="glass pad"><p class="tag">Reminders</p><p id="pushState"></p><button id="push" class="go">Turn on notifications</button><button type="button" id="sPause" class="wide"></button></div>
 <div class="glass pad"><p class="tag">Account</p><button id="out">Sign out</button></div>
 </div></section>
+<section data-view="money" hidden><iframe id="moneyFrame" title="Money"></iframe></section>
 </main>
 
 <dialog id="sBox" aria-label="Activity"><form id="slotForm">
@@ -67,4 +61,4 @@
 </form></dialog>
 </div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=6"></script><script src="app.js?v=6"></script></body></html>
+<script src="core.js?v=7"></script><script src="app.js?v=7"></script></body></html>

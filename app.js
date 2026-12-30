@@ -67,41 +67,79 @@ function render(){
   if(document.activeElement!==$("name")) $("name").value=name;
   photo();
 
-  const list=daySlots(weekday(now)), until=i=>list[i].data.end>list[i].data.start?list[i].data.end:list[i+1]?.data.start||"24:00";
-  const at=list.reduce((found,r,i)=>r.data.start<=hm&&hm<until(i)?i:found,-1), cur=list[at];
-  $("nowTitle").textContent=cur?cur.data.title:"Free time";
-  $("nowTime").textContent=cur?span(cur):"Nothing planned right now";
-  $("nowBar").style.width=cur?Math.min(100,(mins(hm)-mins(cur.data.start))/(mins(until(at))-mins(cur.data.start))*100)+"%":"0";
-  let next=list.find(r=>r.data.start>hm), label="";
-  if(!next){next=daySlots(String(+weekday(now)%7+1))[0];label="tomorrow "}
-  $("nextText").textContent=next?`${next.data.title} · ${label}${next.data.start}`:"Nothing yet";
-  const done=list.filter((r,i)=>until(i)<=hm).length;
-  ring("dayRing",list.length?done/list.length*100:0);
-  // the dashboard shows what is on now and what follows; the schedule page has the whole week
-  const from=Math.max(0,(at>=0?at:list.findIndex(r=>r.data.start>hm))-1);
-  fill("timeline",(at<0&&!list.some(r=>r.data.start>hm)?list.slice(-3):list.slice(from,from+8)).map(r=>{
-    const i=list.indexOf(r), li=el("li",null,i===at?"now":until(i)<=hm?"past":""), t=el("time",r.data.start);
-    li.append(t,el("span",r.data.title+(r.data.from>today?` · reminders from ${nice(r.data.from)}`:""))); return li;
-  }),"No activities today.");
-
-  const hours=DAYS.map((n,i)=>daySlots(String(i+1)).filter(r=>/Form|Evening school classes|Other school/.test(r.data.title)).reduce((s,r)=>s+Math.max(0,mins(r.data.end||r.data.start)-mins(r.data.start))/60,0));
-  const max=Math.max(1,...hours);
-  $("chart").replaceChildren(...hours.map((h,i)=>{const d=el("div",null,String(i+1)===weekday(now)?"on":""), bar=el("i");bar.style.height=Math.max(3,h/max*75)+"%";d.append(el("span",h?+h.toFixed(1)+"h":""),bar,el("span",DAYS[i]));return d}));
+  deck(now);
 
   const tasks=live("task").sort((a,b)=>a.occurs_on.localeCompare(b.occurs_on));
   const todays=tasks.filter(r=>r.occurs_on===today), ok=todays.filter(r=>r.data.done).length;
-  ring("taskRing",todays.length?ok/todays.length*100:0); $("progText").textContent=todays.length?`${ok} of ${todays.length} tasks`:"No tasks";
   const open=tasks.filter(r=>!r.data.done||r.occurs_on>=today);
   const events=live("event").filter(r=>r.occurs_on>=today).sort((a,b)=>(a.occurs_on+a.data.time).localeCompare(b.occurs_on+b.data.time));
   const tText=r=>`${r.data.title} · ${r.occurs_on===today?"Today":nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}${r.occurs_on<today&&!r.data.done?" (overdue)":""}`;
   const eText=r=>`${r.data.title} · ${nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}`;
-  fill("homeTasks",open.filter(r=>!r.data.done).slice(0,4).map(r=>el("li",tText(r))),"Nothing to do. Tap to add.");
-  fill("homeEvents",events.slice(0,4).map(r=>el("li",eText(r))),"None coming up. Tap to add.");
+  const due=tasks.filter(r=>r.occurs_on<=today&&!r.data.done).length, soon=events.filter(r=>r.occurs_on===today).length;
+  $("chip").textContent=[due?`${due} task${due>1?"s":""} to do`:"",soon?`${soon} appointment${soon>1?"s":""} today`:""].filter(Boolean).join(" · ")||"+ Add a task or appointment";
   $("tasks").replaceChildren(...open.map(r=>item(r,tText(r),true)));
   $("events").replaceChildren(...events.map(r=>item(r,eText(r))));
-  money(); schedule();
+  schedule();
 }
-function ring(id,p){$(id).style.setProperty("--p",p);$(id).firstElementChild.textContent=Math.round(p)+"%"}
+/* home: today's activities as floating cards; the current one is centred until you swipe */
+let cards=[], focusAt=0, built="", touched=0;
+const long=m=>m>=60?`${Math.floor(m/60)}h${m%60?" "+m%60+"m":""}`:`${m} min`;
+function deck(now){
+  const today=iso(now), hm=now.toTimeString().slice(0,5), list=daySlots(weekday(now));
+  const until=i=>list[i].data.end>list[i].data.start?list[i].data.end:list[i+1]?.data.start||"24:00";
+  const at=list.findLastIndex((r,i)=>r.data.start<=hm&&hm<until(i)), next=list.findIndex(r=>r.data.start>hm);
+  let show=list, focus=at>=0?at:next, tomorrow=false;
+  if(focus<0){const t=daySlots(String(+weekday(now)%7+1))[0]; if(t){show=[...list,t];focus=list.length;tomorrow=true} else focus=list.length-1}
+  const sig=JSON.stringify([today,show.map(r=>[r.id,r.data.start,r.data.end,r.data.title,r.data.from])]), box=$("deck"), fresh=sig!==built;
+  if(fresh){
+    built=sig;
+    cards=show.map((r,i)=>{
+      const a=el("article"), tilt=el("div",null,"tilt"), c=el("div",null,"float glass"), bar=el("div",null,"bar");
+      bar.append(el("i")); c.style.animationDelay=(-i*1.3)+"s";
+      c.append(el("p","","tag"),el("p",r.data.start,"big"),el("h2",r.data.title),el("p","","mute when"),bar,el("p","","mute note"));
+      tilt.append(c); a.append(tilt);
+      a.onclick=()=>{if(Math.abs(a.offsetLeft+a.offsetWidth/2-box.scrollLeft-box.clientWidth/2)<20){picked=weekday(now);location.hash="#/schedule";schedule()}else{touched=Date.now();centre(i,true)}};
+      return a;
+    });
+    if(!cards.length){const a=el("article"),t=el("div",null,"tilt"),c=el("a",null,"float glass");c.href="#/schedule";c.append(el("h2","No activities yet"),el("p","Tap to add one.","mute"));t.append(c);a.append(t);cards=[a];focus=0}
+    box.replaceChildren(...cards);
+  }
+  show.forEach((r,i)=>{
+    const a=cards[i], after=tomorrow&&i===list.length, over=!after&&until(i)<=hm, on=i===at, c=a.querySelector(".float");
+    a.className=on?"now":over?"done":"";
+    const [tag,,,when,bar,note]=c.children, end=r.data.end>r.data.start?r.data.end:"";
+    tag.textContent=on?"Now":after?"Tomorrow":over?"Done":i===next?"Next":"Later";
+    when.textContent=end?`until ${end} · ${long(mins(end)-mins(r.data.start))}`:"";
+    bar.hidden=!on; if(on) bar.firstChild.style.width=Math.min(100,(mins(hm)-mins(r.data.start))/(mins(until(i))-mins(r.data.start))*100)+"%";
+    note.textContent=r.data.from>today?`Reminders from ${nice(r.data.from)}`:on?`${long(mins(until(i))-mins(hm))} left`:!over&&!after?`starts in ${long(mins(r.data.start)-mins(hm))}`:"";
+  });
+  const moved=focus!==focusAt; focusAt=Math.max(0,focus);
+  if(fresh||(moved&&Date.now()-touched>30000)) centre(focusAt,!fresh);
+  tilt();
+}
+function centre(i,smooth){
+  const box=$("deck"), a=cards[i]; if(!a||!box.clientWidth) return;
+  box.scrollTo({left:a.offsetLeft-(box.clientWidth-a.offsetWidth)/2,behavior:smooth?"smooth":"instant"});
+}
+const middle=()=>{const b=$("deck"),m=b.scrollLeft+b.clientWidth/2;return cards.reduce((best,a,i)=>Math.abs(a.offsetLeft+a.offsetWidth/2-m)<Math.abs(cards[best].offsetLeft+cards[best].offsetWidth/2-m)?i:best,0)};
+function tilt(){
+  const box=$("deck"); if(!box.clientWidth) return;
+  const m=box.scrollLeft+box.clientWidth/2;
+  for(const a of cards){
+    const d=(a.offsetLeft+a.offsetWidth/2-m)/a.offsetWidth, n=Math.min(Math.abs(d),2), t=a.firstChild;
+    t.style.transform=`translateY(${n*16}px) scale(${1-n*.12}) rotateY(${Math.max(-1,Math.min(1,d))*-18}deg)`;
+    t.style.opacity=1-n*.3; a.style.zIndex=10-Math.round(n*3);
+  }
+  $("toNow").hidden=middle()===focusAt;
+}
+$("deck").addEventListener("scroll",()=>requestAnimationFrame(tilt),{passive:true});
+for(const e of ["pointerdown","wheel","keydown","touchstart"]) $("deck").addEventListener(e,()=>touched=Date.now(),{passive:true});
+const step=n=>{touched=Date.now();centre(Math.max(0,Math.min(cards.length-1,middle()+n)),true)};
+$("prev").onclick=()=>step(-1); $("nextBtn").onclick=()=>step(1);
+$("toNow").onclick=()=>{touched=0;centre(focusAt,true)};
+$("deck").onkeydown=e=>{if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}if(e.key==="ArrowRight"){e.preventDefault();step(1)}};
+addEventListener("resize",()=>{centre(focusAt,false);tilt()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&session){touched=0;render();centre(focusAt,false)}});
 
 /* weekly schedule: the server sends a notice 5 minutes before and at each start time */
 let editing=null, picked=weekday(new Date());
@@ -126,18 +164,6 @@ function schedule(){
     x.type="button"; x.ariaLabel="Edit "+title; s.onclick=x.onclick=()=>openSlot(r);
     li.append(s,x); return li;
   }));
-}
-function money(){
-  const t=iso(new Date()).slice(0,7), k=t<"2027-01"?"2027-01":t, all=live("budget_month");
-  const m=all.find(r=>r.data.month===k)?.data, cur=live("finance_settings")[0]?.data.cur||"FCFA";
-  const f=n=>Math.round(n).toLocaleString("en-US")+" "+cur;
-  $("mMonth").textContent=new Date(k+"-15T12:00").toLocaleDateString("en-GB",{month:"long"});
-  if(!m){$("mLeft").textContent="No budget yet";$("money").textContent="Tap to start one.";return}
-  const tx=Object.values(m.tx||{}), group=g=>{const ids=new Set((m.rows[g]||[]).map(r=>r.id));return tx.filter(x=>ids.has(x.cat)).reduce((s,x)=>s+x.amt,0)};
-  const income=m.rows.income.reduce((s,r)=>s+(r.actual>0?r.actual:r.zero?0:r.budget),0), saved=group("savings"), spent=group("bills")+group("expenses")+group("debts");
-  $("mLeft").textContent=f(income-spent-saved);
-  $("money").textContent=`left · Spent ${f(spent)} · Saved ${f(saved)}`;
-  $("mSpent").style.width=(income?Math.min(100,spent/income*100):0)+"%"; $("mSaved").style.width=(income?Math.min(100,saved/income*100):0)+"%";
 }
 $("sDays").replaceChildren(...DAYS.map((n,i)=>{const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.value=String(i+1);l.append(c," "+n);return l}));
 const ticks=()=>[...$("sDays").querySelectorAll("input")];
@@ -203,10 +229,13 @@ $("nameForm").onsubmit=e=>{e.preventDefault();$("name").blur();saveProfile({name
 
 /* one screen at a time */
 function route(){
-  const v=["schedule","tasks","settings"].find(x=>location.hash==="#/"+x)||"home";
+  const was=document.body.dataset.v, v=["schedule","tasks","settings","money"].find(x=>location.hash==="#/"+x)||"home";
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.dataset.view!==v);
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===v));
-  scrollTo(0,0);
+  document.body.dataset.v=v; scrollTo(0,0);
+  if(v==="money"&&!$("moneyFrame").getAttribute("src")) $("moneyFrame").src="finance.html";
+  if(was==="money"&&v!=="money") sync();
+  if(v==="home"){touched=0;centre(focusAt,false);tilt()}
 }
 addEventListener("hashchange",route);
 
@@ -229,8 +258,8 @@ async function notifications(ask){
 $("push").onclick=()=>notifications(true);
 function show(recovering){
   $("auth").hidden=!!session; $("newpass").hidden=!recovering; $("app").hidden=!session||!!recovering;
-  if(!session){shown=null;document.querySelectorAll(".photo").forEach(e=>e.style.backgroundImage="")}
-  if(session&&!recovering){$("tDate").value=$("eDate").value=iso(new Date());route();render();sync();notifications()}
+  if(!session){$("moneyFrame").removeAttribute("src");delete document.body.dataset.v;shown=null;built="";document.querySelectorAll(".photo").forEach(e=>e.style.backgroundImage="")}
+  if(session&&!recovering){$("tDate").value=$("eDate").value=iso(new Date());render();route();sync();notifications()}
 }
 
 const creds=()=>({email:$("email").value.trim(),password:$("pass").value});

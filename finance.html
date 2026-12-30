@@ -15,6 +15,22 @@ h2{margin:0;font-size:12px;letter-spacing:.24em;text-transform:uppercase;text-al
 .wrap{max-width:1500px;margin:auto}.mute{color:var(--mute)}.bad{color:var(--bad);font-weight:700}.warn{color:var(--warn);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style id="glass">
+:root{color-scheme:dark;--bg:#0b0d12;--card:rgba(22,25,34,.62);--ink:#f3f1ee;--mute:#a7a9b4;--line:rgba(255,255,255,.14);--hair:rgba(255,255,255,.09);--cream:rgba(255,255,255,.06);--green:rgba(150,190,120,.26);--peach:rgba(255,150,100,.24);--pink:rgba(255,110,130,.24);--blue:rgba(95,212,208,.22);--bad:#ff8f85;--warn:#ffc66d}
+body{background:linear-gradient(160deg,#171d2b,#0b0d12 60%) fixed;font-family:-apple-system,system-ui,"Segoe UI",sans-serif}
+html.embed,html.embed body{background:transparent}html.embed body{padding-top:10px}html.embed .nav a[href="index.html"]{display:none}
+.box,.tbl,.pad,.sec>h2,.two h2,.stats div{background:var(--card);border-color:var(--line)}
+.box,.pad,.tbl{border-radius:18px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.tbl{border-collapse:separate;border-spacing:0;border:1px solid var(--line)}.tbl caption{border-radius:18px 18px 0 0;border-color:var(--line)}
+.sec>h2,.two h2{border-radius:18px 18px 0 0}.sec>h2+.pad,.two h2+.pad{border-radius:0 0 18px 18px}
+.green{background:var(--green)}.peach{background:var(--peach)}.pink{background:var(--pink)}.blue{background:var(--blue)}
+.kpi{border-radius:14px}.nav a{border-radius:20px;border-color:var(--line);padding:7px 12px}
+.tbl td.act{background:rgba(255,255,255,.04)}tr.over td{background:rgba(255,90,80,.18)}
+button,.form input,.form select,.switch select,#cur{border-radius:10px;background:rgba(255,255,255,.07);border-color:var(--line)}
+input,select{color:var(--ink);font-size:16px}option{background:#171b26}.primary,.form .primary{background:linear-gradient(135deg,#ff6a4d,#e2483f);border-color:transparent;color:#fff}
+.tbl input[type=text]{font-size:13px}svg text{fill:var(--ink)}svg path{stroke-opacity:.5}#donut svg circle{stroke-opacity:.9}
+</style>
+<script>if(window!==window.top)document.documentElement.className="embed"</script>
 </head>
 <body>
 <div class="wrap">
@@ -131,8 +147,8 @@ tr.over td{background:#fdecec}
 
 <div id="fail" hidden style="padding:20px;font:16px system-ui"><p>Life OS could not start.</p><p id="failWhy" style="color:#777"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=6"></script>
-<script src="finance-store.js?v=6"></script>
+<script src="core.js?v=7"></script>
+<script src="finance-store.js?v=7"></script>
 <script>
 "use strict";
 const START="2027-01", GROUPS=["income","bills","expenses","savings","debts"], OUT=["bills","expenses","savings","debts"];
@@ -474,10 +490,10 @@ $("dlReport").onclick=()=>give("financial-report-"+$("yPick").value+".html",`<!D
 /* ---------- start ---------- */
 async function start(){
   setDate(); render();
-  if(!session){location.replace("index.html");return}
+  if(!session){window.top.location.replace("index.html");return}
   dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data])),l=document.createElement("a");l.href=u;l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
   $("dlCsv").hidden=$("dlJson").hidden=$("dlReport").hidden=false;
-  onSignedOut=()=>location.replace("index.html");
+  onSignedOut=()=>window.top.location.replace("index.html");
   db=financeStore();
   let gotM=false, gotS=false;
   const slow=setTimeout(()=>{if(!ready)$("banner").textContent="Your records can't be reached yet. Editing stays off until they load, so nothing gets overwritten."},10000);
