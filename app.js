@@ -28,7 +28,10 @@ async function sync(){
       outbox.shift(); store("los.outbox",outbox);
     }
     const rows=[];
-    for(let from=0;;from+=1000){const page=await api(`records?select=*&order=id&limit=1000&offset=${from}`);rows.push(...page);if(page.length<1000)break}
+    for(let from=0;;from+=1000){const page=await api(`records?select=*&kind=neq.profile&order=id&limit=1000&offset=${from}`);rows.push(...page);if(page.length<1000)break}
+    for(const p of await api("records?select=id,version&kind=eq.profile")){
+      const have=records[p.id]; if(have&&have.version>=p.version) rows.push(have); else rows.push(...await api("records?select=*&id=eq."+p.id));
+    }
     const next=Object.fromEntries(rows.map(r=>[r.id,r]));
     for(const r of outbox) next[r.id]=r; // edits made while loading
     records=next; store("los.records",records);
@@ -45,43 +48,97 @@ function item(r,label,check){
   s.textContent=label; x.textContent="×"; x.ariaLabel="Delete "+r.data.title; x.onclick=()=>{if(x.textContent==="×"){x.textContent="Delete?";return}edit(r,{deleted_at:new Date().toISOString()})};
   li.append(s,x); return li;
 }
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const nice=d=>new Date(d+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
-function render(){
-  money(); schedule();
-  const now=new Date(), today=iso(now), live=Object.values(records).filter(r=>!r.deleted_at);
-  $("hello").textContent=(now.getHours()<12?"Good morning":now.getHours()<18?"Good afternoon":"Good evening")+" 👋";
-  $("date").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  const tasks=live.filter(r=>r.kind==="task").sort((a,b)=>a.occurs_on.localeCompare(b.occurs_on));
-  const todays=tasks.filter(r=>r.occurs_on===today), done=todays.filter(r=>r.data.done).length;
-  $("progText").textContent=todays.length?`${done} of ${todays.length} of today's tasks done (${Math.round(done/todays.length*100)}%)`:"No tasks planned for today.";
-  $("prog").style.width=(todays.length?done/todays.length*100:0)+"%";
-  $("tasks").replaceChildren(...tasks.filter(r=>!r.data.done||r.occurs_on>=today).map(r=>item(r,`${r.data.title} · ${r.occurs_on===today?"Today":nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}${r.occurs_on<today?" (overdue)":""}`,true)));
-  $("events").replaceChildren(...live.filter(r=>r.kind==="event"&&r.occurs_on>=today).sort((a,b)=>(a.occurs_on+a.data.time).localeCompare(b.occurs_on+b.data.time)).map(r=>item(r,`${r.data.title} · ${nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}`)));
-}
-/* weekly schedule: the server sends a notice 5 minutes before and at each start time */
-let editing=null;
+const live=kind=>Object.values(records).filter(r=>r.kind===kind&&!r.deleted_at);
 const weekday=d=>String(d.getDay()||7);
+const daySlots=day=>live("slot").filter(r=>r.data.day===day).sort((a,b)=>a.data.start.localeCompare(b.data.start));
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+const span=r=>r.data.end&&r.data.end!==r.data.start?`${r.data.start}–${r.data.end}`:r.data.start;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const fill=(id,items,empty)=>$(id).replaceChildren(...(items.length?items:[el("li",empty,"mute")]));
+const profile=()=>live("profile")[0];
+function render(){
+  const now=new Date(), today=iso(now), hm=now.toTimeString().slice(0,5);
+  const name=profile()?.data.name||"";
+  $("hello").textContent=(now.getHours()<12?"Good morning":now.getHours()<18?"Good afternoon":"Good evening")+(name?", "+name.split(" ").slice(0,2).join(" "):"");
+  $("date").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  $("clock").textContent=hm; $("splashName").textContent=name;
+  if(document.activeElement!==$("name")) $("name").value=name;
+  photo();
+
+  const list=daySlots(weekday(now)), until=i=>list[i].data.end>list[i].data.start?list[i].data.end:list[i+1]?.data.start||"24:00";
+  const at=list.reduce((found,r,i)=>r.data.start<=hm&&hm<until(i)?i:found,-1), cur=list[at];
+  $("nowTitle").textContent=cur?cur.data.title:"Free time";
+  $("nowTime").textContent=cur?span(cur):"Nothing planned right now";
+  $("nowBar").style.width=cur?Math.min(100,(mins(hm)-mins(cur.data.start))/(mins(until(at))-mins(cur.data.start))*100)+"%":"0";
+  let next=list.find(r=>r.data.start>hm), label="";
+  if(!next){next=daySlots(String(+weekday(now)%7+1))[0];label="tomorrow "}
+  $("nextText").textContent=next?`${next.data.title} · ${label}${next.data.start}`:"Nothing yet";
+  const done=list.filter((r,i)=>until(i)<=hm).length;
+  ring("dayRing",list.length?done/list.length*100:0);
+  // the dashboard shows what is on now and what follows; the schedule page has the whole week
+  const from=Math.max(0,(at>=0?at:list.findIndex(r=>r.data.start>hm))-1);
+  fill("timeline",(at<0&&!list.some(r=>r.data.start>hm)?list.slice(-3):list.slice(from,from+8)).map(r=>{
+    const i=list.indexOf(r), li=el("li",null,i===at?"now":until(i)<=hm?"past":""), t=el("time",r.data.start);
+    li.append(t,el("span",r.data.title+(r.data.from>today?` · reminders from ${nice(r.data.from)}`:""))); return li;
+  }),"No activities today.");
+
+  const hours=DAYS.map((n,i)=>daySlots(String(i+1)).filter(r=>/Form|Evening school classes|Other school/.test(r.data.title)).reduce((s,r)=>s+Math.max(0,mins(r.data.end||r.data.start)-mins(r.data.start))/60,0));
+  const max=Math.max(1,...hours);
+  $("chart").replaceChildren(...hours.map((h,i)=>{const d=el("div",null,String(i+1)===weekday(now)?"on":""), bar=el("i");bar.style.height=Math.max(3,h/max*75)+"%";d.append(el("span",h?+h.toFixed(1)+"h":""),bar,el("span",DAYS[i]));return d}));
+
+  const tasks=live("task").sort((a,b)=>a.occurs_on.localeCompare(b.occurs_on));
+  const todays=tasks.filter(r=>r.occurs_on===today), ok=todays.filter(r=>r.data.done).length;
+  ring("taskRing",todays.length?ok/todays.length*100:0); $("progText").textContent=todays.length?`${ok} of ${todays.length} tasks`:"No tasks";
+  const open=tasks.filter(r=>!r.data.done||r.occurs_on>=today);
+  const events=live("event").filter(r=>r.occurs_on>=today).sort((a,b)=>(a.occurs_on+a.data.time).localeCompare(b.occurs_on+b.data.time));
+  const tText=r=>`${r.data.title} · ${r.occurs_on===today?"Today":nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}${r.occurs_on<today&&!r.data.done?" (overdue)":""}`;
+  const eText=r=>`${r.data.title} · ${nice(r.occurs_on)}${r.data.time?" 🔔 "+r.data.time:""}`;
+  fill("homeTasks",open.filter(r=>!r.data.done).slice(0,4).map(r=>el("li",tText(r))),"Nothing to do. Tap to add.");
+  fill("homeEvents",events.slice(0,4).map(r=>el("li",eText(r))),"None coming up. Tap to add.");
+  $("tasks").replaceChildren(...open.map(r=>item(r,tText(r),true)));
+  $("events").replaceChildren(...events.map(r=>item(r,eText(r))));
+  money(); schedule();
+}
+function ring(id,p){$(id).style.setProperty("--p",p);$(id).firstElementChild.textContent=Math.round(p)+"%"}
+
+/* weekly schedule: the server sends a notice 5 minutes before and at each start time */
+let editing=null, picked=weekday(new Date());
 async function slotId(day,start){ // same id rule as the first import, so a time is never duplicated
-  const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${session.user}:slot:${day}:${start}`)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  return recordId(`slot:${day}:${start}`);
+}
+async function recordId(key){
+  const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${session.user}:${key}`)))].map(b=>b.toString(16).padStart(2,"0")).join("");
   return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20,32)}`;
 }
-const settings=()=>Object.values(records).find(r=>r.kind==="schedule_settings"&&!r.deleted_at);
+const settings=()=>live("schedule_settings")[0];
 function schedule(){
-  const now=new Date(), day=$("sDay").value, hm=now.toTimeString().slice(0,5), today=day===weekday(now);
-  const list=Object.values(records).filter(r=>r.kind==="slot"&&!r.deleted_at&&r.data.day===day).sort((a,b)=>a.data.start.localeCompare(b.data.start));
+  const now=new Date(), hm=now.toTimeString().slice(0,5), list=daySlots(picked);
   const paused=!!settings()?.data.paused, later=list.map(r=>r.data.from).filter(f=>f>iso(now)).sort()[0];
   $("sPause").textContent=paused?"Turn schedule reminders on":"Pause schedule reminders";
   $("sNote").textContent=paused?"Schedule reminders are paused.":later?`Some activities start reminding on ${nice(later)}.`:"Reminders 5 minutes before and at the start.";
+  [...$("days").children].forEach((b,i)=>b.setAttribute("aria-selected",String(i+1)===picked));
   $("slots").replaceChildren(...list.map((r,i)=>{
-    const {start,end,title,from}=r.data, li=document.createElement("li"), s=document.createElement("span"), x=document.createElement("button");
+    const {start,end,title,from}=r.data, li=el("li"), s=el("span",`${span(r)}  ${title}`,"tap"), x=el("button","Edit");
     const until=end>start?end:list[i+1]?.data.start||"24:00";
-    if(today&&start<=hm&&hm<until&&!(from>iso(now))) li.className="now";
-    s.textContent=`${start}${end&&end!==start?"–"+end:""}  ${title}`; s.className="tap";
-    x.type="button"; x.textContent="Edit"; x.ariaLabel="Edit "+title; s.onclick=x.onclick=()=>openSlot(r);
+    if(picked===weekday(now)&&start<=hm&&hm<until&&!(from>iso(now))) li.className="now";
+    x.type="button"; x.ariaLabel="Edit "+title; s.onclick=x.onclick=()=>openSlot(r);
     li.append(s,x); return li;
   }));
 }
-const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function money(){
+  const t=iso(new Date()).slice(0,7), k=t<"2027-01"?"2027-01":t, all=live("budget_month");
+  const m=all.find(r=>r.data.month===k)?.data, cur=live("finance_settings")[0]?.data.cur||"FCFA";
+  const f=n=>Math.round(n).toLocaleString("en-US")+" "+cur;
+  $("mMonth").textContent=new Date(k+"-15T12:00").toLocaleDateString("en-GB",{month:"long"});
+  if(!m){$("mLeft").textContent="No budget yet";$("money").textContent="Tap to start one.";return}
+  const tx=Object.values(m.tx||{}), group=g=>{const ids=new Set((m.rows[g]||[]).map(r=>r.id));return tx.filter(x=>ids.has(x.cat)).reduce((s,x)=>s+x.amt,0)};
+  const income=m.rows.income.reduce((s,r)=>s+(r.actual>0?r.actual:r.zero?0:r.budget),0), saved=group("savings"), spent=group("bills")+group("expenses")+group("debts");
+  $("mLeft").textContent=f(income-spent-saved);
+  $("money").textContent=`left · Spent ${f(spent)} · Saved ${f(saved)}`;
+  $("mSpent").style.width=(income?Math.min(100,spent/income*100):0)+"%"; $("mSaved").style.width=(income?Math.min(100,saved/income*100):0)+"%";
+}
 $("sDays").replaceChildren(...DAYS.map((n,i)=>{const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.value=String(i+1);l.append(c," "+n);return l}));
 const ticks=()=>[...$("sDays").querySelectorAll("input")];
 /* the same activity on several days (same time and name) is edited together */
@@ -90,14 +147,14 @@ function openSlot(r){
   editing=r?twins(r):[];
   $("sHead").textContent=r?"Edit activity":"New activity";
   $("sTitle").value=r?.data.title||""; $("sStart").value=r?.data.start||""; $("sEnd").value=r?.data.end||"";
-  const on=r?editing.map(x=>x.data.day):[$("sDay").value];
+  const on=r?editing.map(x=>x.data.day):[picked];
   ticks().forEach(c=>c.checked=on.includes(c.value));
   $("sDel").hidden=!r; $("sDel").textContent="Delete";
   $("sBox").showModal();
 }
 $("sNew").onclick=()=>openSlot();
 $("sCancel").onclick=()=>$("sBox").close();
-$("sDay").onchange=schedule;
+$("days").replaceChildren(...DAYS.map((n,i)=>{const b=el("button",n);b.type="button";b.setAttribute("role","tab");b.onclick=()=>{picked=String(i+1);schedule()};return b}));
 $("sPause").onclick=()=>{const r=settings();if(r)edit(r,{data:{paused:!r.data.paused}});else add("schedule","schedule_settings",{paused:true},null)};
 const current=x=>records[x.id]||x;
 $("slotForm").onsubmit=async e=>{
@@ -114,7 +171,7 @@ $("slotForm").onsubmit=async e=>{
     else change({id,module:"schedule",kind:"slot",data:{day,...base},occurs_on:null,remind_at:null,version:1,deleted_at:null});
   }
   for(const x of mine) if(!days.includes(x.data.day)) edit(current(x),{deleted_at:new Date().toISOString()});
-  if(!days.includes($("sDay").value)){$("sDay").value=days[0];schedule()}
+  if(!days.includes(picked)){picked=days[0];schedule()}
 };
 $("sDel").onclick=()=>{
   const gone=editing.filter(x=>ticks().some(c=>c.checked&&c.value===x.data.day));
@@ -122,15 +179,37 @@ $("sDel").onclick=()=>{
   $("sBox").close(); gone.forEach(x=>edit(current(x),{deleted_at:new Date().toISOString()}));
 };
 
-function money(){
-  const t=iso(new Date()).slice(0,7), k=t<"2027-01"?"2027-01":t, all=Object.values(records);
-  const m=all.find(r=>r.kind==="budget_month"&&r.data.month===k)?.data, cur=all.find(r=>r.kind==="finance_settings")?.data.cur||"FCFA";
-  const f=n=>Math.round(n).toLocaleString("en-US")+" "+cur, name=new Date(k+"-15T12:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
-  if(!m){$("money").textContent=`${name}: no budget yet.`;return}
-  const tx=Object.values(m.tx||{}), group=g=>{const ids=new Set((m.rows[g]||[]).map(r=>r.id));return tx.filter(x=>ids.has(x.cat)).reduce((s,x)=>s+x.amt,0)};
-  const income=m.rows.income.reduce((s,r)=>s+(r.actual>0?r.actual:r.zero?0:r.budget),0), saved=group("savings"), spent=group("bills")+group("expenses")+group("debts");
-  $("money").textContent=`${name}\nLeft to spend: ${f(income-spent-saved)}\nIncome ${f(income)} · Spent ${f(spent)} · Saved ${f(saved)}`;
+/* the photo and name live in the private database, never in the public code */
+let shown=null;
+function photo(){
+  const p=profile()?.data.photo||localStorage.getItem("los.photo")||"";
+  if(p===shown) return; shown=p;
+  if(p) try{localStorage.setItem("los.photo",p)}catch{}
+  document.querySelectorAll(".photo").forEach(e=>{if(e.id!=="photo")e.style.backgroundImage=p?`url("${p}")`:""});
 }
+async function saveProfile(patch){
+  const r=profile(); if(r){edit(r,{data:{...r.data,...patch}});return}
+  change({id:await recordId("profile"),module:"settings",kind:"profile",data:patch,occurs_on:null,remind_at:null,version:1,deleted_at:null});
+}
+$("photo").onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{
+    const img=await createImageBitmap(file), k=Math.min(1,1100/Math.max(img.width,img.height)), c=document.createElement("canvas");
+    c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    await saveProfile({photo:c.toDataURL("image/jpeg",.8)}); say("");
+  }catch{say("That picture could not be read. Try another one.")}
+};
+$("nameForm").onsubmit=e=>{e.preventDefault();$("name").blur();saveProfile({name:$("name").value.trim()})};
+
+/* one screen at a time */
+function route(){
+  const v=["schedule","tasks","settings"].find(x=>location.hash==="#/"+x)||"home";
+  document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.dataset.view!==v);
+  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===v));
+  scrollTo(0,0);
+}
+addEventListener("hashchange",route);
+
 const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const PUSH_KEY="BKBdC-zfzIcfM7wH7sH8v2zbNWfpnvL-wgzBqj3f8oiJ7kuufMwH7zd3kkvSBQIQXXTEaAZi65-ohNOg966wfXI";
 async function notifications(ask){
@@ -150,7 +229,8 @@ async function notifications(ask){
 $("push").onclick=()=>notifications(true);
 function show(recovering){
   $("auth").hidden=!!session; $("newpass").hidden=!recovering; $("app").hidden=!session||!!recovering;
-  if(session&&!recovering){$("tDate").value=$("eDate").value=iso(new Date());$("sDay").value=weekday(new Date());render();sync();notifications()}
+  if(!session){shown=null;document.querySelectorAll(".photo").forEach(e=>e.style.backgroundImage="")}
+  if(session&&!recovering){$("tDate").value=$("eDate").value=iso(new Date());route();render();sync();notifications()}
 }
 
 const creds=()=>({email:$("email").value.trim(),password:$("pass").value});
@@ -161,7 +241,8 @@ $("pwForm").onsubmit=async e=>{e.preventDefault();try{await auth("user",{passwor
 $("taskForm").onsubmit=e=>{e.preventDefault();add("tasks","task",{title:$("tTitle").value.trim(),done:false,time:$("tTime").value},$("tDate").value);$("tTitle").value=$("tTime").value=""};
 $("eventForm").onsubmit=e=>{e.preventDefault();add("calendar","event",{title:$("eTitle").value.trim(),time:$("eTime").value},$("eDate").value);$("eTitle").value=$("eTime").value=""};
 $("out").onclick=()=>{if(outbox.length&&$("out").textContent==="Sign out"){$("out").textContent="Unsynced changes will be lost. Sign out?";return}signOut()};
-addEventListener("online",sync); addEventListener("focus",sync); setInterval(()=>{if(!document.hidden)sync()},15000);
+addEventListener("online",sync); addEventListener("focus",sync); setInterval(()=>{if(!document.hidden)sync()},60000); setInterval(()=>{if(session&&!document.hidden)render()},30000);
+photo(); // before anything else loads, so the opening screen shows the picture
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 /* email links come back with the session after the # */

@@ -2,49 +2,69 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>My Life OS</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#fbfbf8">
-<style>
-:root{color-scheme:light;--ink:#1d1d1b;--mute:#6f6f68;--line:#d9d9d2}
-*{box-sizing:border-box}body{margin:0;background:#fbfbf8;color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 14px 40px}
-main{max-width:900px;margin:auto}h1{font-weight:600;margin:18px 0 2px}.mute{color:var(--mute);margin:0 0 8px}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden}.card h2{margin:0;padding:10px 14px;font-size:13px;letter-spacing:.16em;text-transform:uppercase}.pad{padding:12px 14px}
-.peach{background:#f5cab5}.blue{background:#cfe4ea}.green{background:#bcc5a1}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 14px;align-items:start}
-input,button,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;min-width:0}button{cursor:pointer}.go{background:#bcc5a1;font-weight:600}.btn{display:inline-block;background:#bcc5a1;color:inherit;font-weight:600;text-decoration:none;border-radius:8px;padding:10px 14px}input[type=time]{min-width:110px}
-form{display:flex;flex-wrap:wrap;gap:8px}form input[type=text],form input[type=email],form input[type=password]{flex:1 1 180px}
-ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}li span{flex:1;overflow-wrap:anywhere}dialog{border:1px solid var(--line);border-radius:14px;padding:16px;width:min(92vw,420px);background:#fff;color:var(--ink)}dialog::backdrop{background:#0006}label.f{width:100%}label.h{flex:1;min-width:120px}label input[type=text],label input[type=time]{display:block;width:100%}fieldset{width:100%;border:0;padding:0;margin:0}#sDays{display:flex;flex-wrap:wrap;gap:6px}#sDays label{border:1px solid var(--line);border-radius:8px;padding:8px 9px}li.now{background:#eef1e3}li span.tap{cursor:pointer}li.done span{text-decoration:line-through;color:var(--mute)}li input[type=checkbox]{width:20px;height:20px}
-.bar{height:8px;background:#eee;border-radius:8px}.bar i{display:block;height:100%;background:#bcc5a1;border-radius:8px}
-#msg:empty{display:none}#msg{background:#faf2e3;padding:10px;border-radius:8px}[hidden]{display:none!important}
-</style></head><body><main>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="app.css?v=6">
+</head><body>
+<div id="bg" aria-hidden="true"><div class="photo"></div><i></i><i></i><i></i></div>
+<div id="splash" aria-hidden="true"><div class="photo"></div><div class="st"><b>MY LIFE OS</b><span id="splashName"></span><u></u></div></div>
+<div id="fail" hidden><p>Life OS could not start.</p><p id="failWhy"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
 <p id="msg" role="status"></p>
-<section id="auth" hidden><h1>My Life OS</h1><p class="mute">Your private personal management system</p>
-<div class="card"><div class="pad"><form id="login">
-<input id="email" type="email" placeholder="Email" autocomplete="email" required>
+
+<section id="auth" class="solo" hidden><h1>My Life OS</h1><p class="mute">Your private personal management system</p>
+<form id="login" class="glass pad"><input id="email" type="email" placeholder="Email" autocomplete="email" required>
 <input id="pass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
-<button class="go">Sign in</button><button type="button" id="signup">Create account</button><button type="button" id="forgot">Forgot password</button>
-</form></div></div></section>
-<section id="newpass" hidden><h1>Choose a new password</h1><form id="pwForm"><input id="pw" type="password" minlength="8" required autocomplete="new-password"><button class="go">Save</button></form></section>
-<section id="app" hidden>
-<h1 id="hello"></h1><p class="mute" id="date"></p><p class="mute" id="sync"></p>
-<div class="card"><h2 class="green">Today's progress</h2><div class="pad"><p id="progText" style="margin:0 0 6px"></p><div class="bar"><i id="prog"></i></div></div></div>
-<div class="card"><h2 class="peach">Money</h2><div class="pad"><p id="money" style="white-space:pre-line;margin:0 0 10px"></p><a href="finance.html" class="btn">Open finances</a></div></div>
-<div class="card"><h2 class="blue">Reminders</h2><div class="pad"><p id="pushState" style="margin:0 0 8px"></p><button id="push" class="go">Turn on notifications</button><p class="mute" style="margin:8px 0 0">Add a time to a task or appointment to be reminded.</p></div></div>
-<div class="card"><h2 class="green">Schedule</h2><div class="pad">
-<p style="display:flex;gap:8px;flex-wrap:wrap;margin:0"><select id="sDay" aria-label="Day"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select><button type="button" id="sPause"></button></p>
-<p class="mute" id="sNote" style="margin:8px 0"></p><button type="button" class="go" id="sNew" style="width:100%">+ Add activity</button><ul id="slots"></ul>
-</div></div>
+<button class="go">Sign in</button><button type="button" id="signup">Create account</button><button type="button" id="forgot">Forgot password</button></form></section>
+<section id="newpass" class="solo" hidden><h1>Choose a new password</h1><form id="pwForm" class="glass pad"><input id="pw" type="password" minlength="8" required autocomplete="new-password"><button class="go">Save</button></form></section>
+
+<div id="app" hidden>
+<nav aria-label="Main">
+<a href="#/" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span>Home</span></a>
+<a href="#/schedule" data-nav="schedule"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Schedule</span></a>
+<a href="#/tasks" data-nav="tasks"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10M4 20h16"/></svg><span>Tasks</span></a>
+<a href="finance.html"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M16 15h2"/></svg><span>Money</span></a>
+<a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></a>
+</nav>
+
+<main>
+<section data-view="home">
+<header><div><p class="mute" id="date"></p><h1 id="hello"></h1></div><a href="#/settings" class="avatar photo" aria-label="Settings and photo"></a></header>
+<div class="dash">
+<a class="glass hero" href="#/schedule"><div><p class="tag">Now</p><h2 id="nowTitle"></h2><p class="mute" id="nowTime"></p><p class="next"><span class="tag">Next</span> <span id="nextText"></span></p></div><div class="clock" id="clock"></div><div class="bar"><i id="nowBar"></i></div></a>
+<a class="glass rings" href="#/tasks"><figure><div class="ring" id="dayRing"><b></b></div><figcaption>Day</figcaption></figure><figure><div class="ring alt" id="taskRing"><b></b></div><figcaption id="progText">Tasks</figcaption></figure></a>
+<a class="glass money" href="finance.html"><p class="tag">Money · <span id="mMonth"></span></p><h2 id="mLeft"></h2><p class="mute" id="money"></p><div class="bar two"><i id="mSpent"></i><i id="mSaved"></i></div></a>
+<a class="glass today" href="#/schedule"><p class="tag">My activities today</p><ol id="timeline"></ol></a>
+<a class="glass week" href="#/schedule"><p class="tag">Teaching hours this week</p><div id="chart"></div></a>
+<a class="glass tasksum" href="#/tasks"><p class="tag">Tasks</p><ul id="homeTasks"></ul></a>
+<a class="glass appts" href="#/tasks"><p class="tag">Appointments</p><ul id="homeEvents"></ul></a>
+</div>
+<p class="mute foot" id="sync"></p>
+</section>
+
+<section data-view="schedule" hidden><h1>Schedule</h1>
+<div id="days" role="tablist" aria-label="Day"></div>
+<p class="mute" id="sNote"></p><button type="button" class="go wide" id="sNew">+ Add activity</button>
+<div class="glass pad"><ul id="slots"></ul></div></section>
+
+<section data-view="tasks" hidden><h1>Tasks &amp; appointments</h1><div class="cols">
+<div class="glass pad"><p class="tag">Tasks</p><form id="taskForm"><input id="tTitle" type="text" placeholder="New task" required><input id="tDate" type="date" required><input id="tTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="tasks"></ul></div>
+<div class="glass pad"><p class="tag">Appointments</p><form id="eventForm"><input id="eTitle" type="text" placeholder="Appointment" required><input id="eDate" type="date" required><input id="eTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="events"></ul></div>
+</div></section>
+
+<section data-view="settings" hidden><h1>Settings</h1><div class="cols">
+<div class="glass pad"><p class="tag">My profile</p><div class="avatar big photo"></div><label class="btn go">Choose my photo<input id="photo" type="file" accept="image/*" hidden></label><form id="nameForm"><input id="name" type="text" placeholder="Your name"><button>Save name</button></form></div>
+<div class="glass pad"><p class="tag">Reminders</p><p id="pushState"></p><button id="push" class="go">Turn on notifications</button><button type="button" id="sPause" class="wide"></button></div>
+<div class="glass pad"><p class="tag">Account</p><button id="out">Sign out</button></div>
+</div></section>
+</main>
+
 <dialog id="sBox" aria-label="Activity"><form id="slotForm">
-<h3 id="sHead" style="margin:0;width:100%"></h3>
+<h3 id="sHead"></h3>
 <label class="f">What<input id="sTitle" type="text" required></label>
 <label class="h">Starts<input id="sStart" type="time" required></label><label class="h">Ends<input id="sEnd" type="time"></label>
 <fieldset><legend>Days</legend><div id="sDays"></div></fieldset>
-<button class="go" id="sSave" style="flex:1">Save</button><button type="button" id="sCancel">Cancel</button><button type="button" id="sDel" style="width:100%;color:#a33">Delete</button>
+<button class="go" id="sSave">Save</button><button type="button" id="sCancel">Cancel</button><button type="button" id="sDel">Delete</button>
 </form></dialog>
-<div class="grid">
-<div class="card"><h2 class="peach">Tasks</h2><div class="pad"><form id="taskForm"><input id="tTitle" type="text" placeholder="New task" required><input id="tDate" type="date" required><input id="tTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="tasks"></ul></div></div>
-<div class="card"><h2 class="blue">Appointments</h2><div class="pad"><form id="eventForm"><input id="eTitle" type="text" placeholder="Appointment" required><input id="eDate" type="date" required><input id="eTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="events"></ul></div></div>
 </div>
-<p><button id="out">Sign out</button></p>
-</section></main><div id="fail" hidden style="padding:20px;font:16px system-ui"><p>Life OS could not start.</p><p id="failWhy" style="color:#777"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=5"></script><script src="app.js?v=5"></script></body></html>
+<script src="core.js?v=6"></script><script src="app.js?v=6"></script></body></html>
