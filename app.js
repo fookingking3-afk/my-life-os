@@ -73,23 +73,53 @@ function schedule(){
   $("sPause").textContent=paused?"Turn schedule reminders on":"Pause schedule reminders";
   $("sNote").textContent=paused?"Schedule reminders are paused.":later?`Some activities start reminding on ${nice(later)}.`:"Reminders 5 minutes before and at the start.";
   $("slots").replaceChildren(...list.map((r,i)=>{
-    const {start,end,title,from}=r.data, li=item(r,`${start}${end&&end!==start?"–"+end:""}  ${title}`), s=li.querySelector("span");
+    const {start,end,title,from}=r.data, li=document.createElement("li"), s=document.createElement("span"), x=document.createElement("button");
     const until=end>start?end:list[i+1]?.data.start||"24:00";
     if(today&&start<=hm&&hm<until&&!(from>iso(now))) li.className="now";
-    s.className="tap"; s.onclick=()=>{editing=r;$("sStart").value=start;$("sEnd").value=end;$("sTitle").value=title;$("sSave").textContent="Save"};
-    return li;
+    s.textContent=`${start}${end&&end!==start?"–"+end:""}  ${title}`; s.className="tap";
+    x.type="button"; x.textContent="Edit"; x.ariaLabel="Edit "+title; s.onclick=x.onclick=()=>openSlot(r);
+    li.append(s,x); return li;
   }));
 }
-function resetSlot(){editing=null;$("sStart").value=$("sEnd").value=$("sTitle").value="";$("sSave").textContent="Add"}
-$("sDay").onchange=()=>{resetSlot();schedule()};
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+$("sDays").replaceChildren(...DAYS.map((n,i)=>{const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.value=String(i+1);l.append(c," "+n);return l}));
+const ticks=()=>[...$("sDays").querySelectorAll("input")];
+/* the same activity on several days (same time and name) is edited together */
+const twins=r=>Object.values(records).filter(x=>x.kind==="slot"&&!x.deleted_at&&x.data.start===r.data.start&&x.data.title===r.data.title);
+function openSlot(r){
+  editing=r?twins(r):[];
+  $("sHead").textContent=r?"Edit activity":"New activity";
+  $("sTitle").value=r?.data.title||""; $("sStart").value=r?.data.start||""; $("sEnd").value=r?.data.end||"";
+  const on=r?editing.map(x=>x.data.day):[$("sDay").value];
+  ticks().forEach(c=>c.checked=on.includes(c.value));
+  $("sDel").hidden=!r; $("sDel").textContent="Delete";
+  $("sBox").showModal();
+}
+$("sNew").onclick=()=>openSlot();
+$("sCancel").onclick=()=>$("sBox").close();
+$("sDay").onchange=schedule;
 $("sPause").onclick=()=>{const r=settings();if(r)edit(r,{data:{paused:!r.data.paused}});else add("schedule","schedule_settings",{paused:true},null)};
+const current=x=>records[x.id]||x;
 $("slotForm").onsubmit=async e=>{
-  e.preventDefault(); const day=$("sDay").value, data={day,start:$("sStart").value,end:$("sEnd").value,title:$("sTitle").value.trim()};
-  if(editing){const r=records[editing.id]||editing;edit(r,{data:{...r.data,...data}})}
-  else{const id=await slotId(day,data.start), old=records[id];
-    if(old) edit(old,{data:{...old.data,...data},deleted_at:null});
-    else change({id,module:"schedule",kind:"slot",data,occurs_on:null,remind_at:null,version:1,deleted_at:null})}
-  resetSlot();
+  e.preventDefault(); const days=ticks().filter(c=>c.checked).map(c=>c.value);
+  if(!days.length){$("sHead").textContent="Choose at least one day";return}
+  const base={start:$("sStart").value,end:$("sEnd").value||$("sStart").value,title:$("sTitle").value.trim()}, mine=editing;
+  $("sBox").close();
+  for(const day of days){
+    const hit=mine.find(x=>x.data.day===day);
+    if(hit){const r=current(hit);edit(r,{data:{...r.data,...base}});continue}
+    let id=await slotId(day,base.start), old=records[id];
+    if(old&&!old.deleted_at) id=crypto.randomUUID(); // never overwrite another activity
+    if(old&&old.deleted_at) edit(old,{data:{day,...base},deleted_at:null});
+    else change({id,module:"schedule",kind:"slot",data:{day,...base},occurs_on:null,remind_at:null,version:1,deleted_at:null});
+  }
+  for(const x of mine) if(!days.includes(x.data.day)) edit(current(x),{deleted_at:new Date().toISOString()});
+  if(!days.includes($("sDay").value)){$("sDay").value=days[0];schedule()}
+};
+$("sDel").onclick=()=>{
+  const gone=editing.filter(x=>ticks().some(c=>c.checked&&c.value===x.data.day));
+  if($("sDel").textContent==="Delete"){$("sDel").textContent=`Delete on ${gone.length} day(s)? Tap again`;return}
+  $("sBox").close(); gone.forEach(x=>edit(current(x),{deleted_at:new Date().toISOString()}));
 };
 
 function money(){

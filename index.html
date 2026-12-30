@@ -12,7 +12,7 @@ main{max-width:900px;margin:auto}h1{font-weight:600;margin:18px 0 2px}.mute{colo
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 14px;align-items:start}
 input,button,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;min-width:0}button{cursor:pointer}.go{background:#bcc5a1;font-weight:600}.btn{display:inline-block;background:#bcc5a1;color:inherit;font-weight:600;text-decoration:none;border-radius:8px;padding:10px 14px}input[type=time]{min-width:110px}
 form{display:flex;flex-wrap:wrap;gap:8px}form input[type=text],form input[type=email],form input[type=password]{flex:1 1 180px}
-ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}li span{flex:1;overflow-wrap:anywhere}li.now{background:#eef1e3}li span.tap{cursor:pointer}li.done span{text-decoration:line-through;color:var(--mute)}li input[type=checkbox]{width:20px;height:20px}
+ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}li span{flex:1;overflow-wrap:anywhere}dialog{border:1px solid var(--line);border-radius:14px;padding:16px;width:min(92vw,420px);background:#fff;color:var(--ink)}dialog::backdrop{background:#0006}label.f{width:100%}label.h{flex:1;min-width:120px}label input[type=text],label input[type=time]{display:block;width:100%}fieldset{width:100%;border:0;padding:0;margin:0}#sDays{display:flex;flex-wrap:wrap;gap:6px}#sDays label{border:1px solid var(--line);border-radius:8px;padding:8px 9px}li.now{background:#eef1e3}li span.tap{cursor:pointer}li.done span{text-decoration:line-through;color:var(--mute)}li input[type=checkbox]{width:20px;height:20px}
 .bar{height:8px;background:#eee;border-radius:8px}.bar i{display:block;height:100%;background:#bcc5a1;border-radius:8px}
 #msg:empty{display:none}#msg{background:#faf2e3;padding:10px;border-radius:8px}[hidden]{display:none!important}
 </style></head><body><main>
@@ -31,9 +31,15 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;align-items
 <div class="card"><h2 class="blue">Reminders</h2><div class="pad"><p id="pushState" style="margin:0 0 8px"></p><button id="push" class="go">Turn on notifications</button><p class="mute" style="margin:8px 0 0">Add a time to a task or appointment to be reminded.</p></div></div>
 <div class="card"><h2 class="green">Schedule</h2><div class="pad">
 <p style="display:flex;gap:8px;flex-wrap:wrap;margin:0"><select id="sDay" aria-label="Day"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select><button type="button" id="sPause"></button></p>
-<p class="mute" id="sNote" style="margin:8px 0 0"></p><ul id="slots"></ul>
-<form id="slotForm" style="margin-top:10px"><input id="sStart" type="time" aria-label="Start" required><input id="sEnd" type="time" aria-label="End" required><input id="sTitle" type="text" placeholder="Activity" required><button class="go" id="sSave">Add</button></form>
+<p class="mute" id="sNote" style="margin:8px 0"></p><button type="button" class="go" id="sNew" style="width:100%">+ Add activity</button><ul id="slots"></ul>
 </div></div>
+<dialog id="sBox" aria-label="Activity"><form id="slotForm">
+<h3 id="sHead" style="margin:0;width:100%"></h3>
+<label class="f">What<input id="sTitle" type="text" required></label>
+<label class="h">Starts<input id="sStart" type="time" required></label><label class="h">Ends<input id="sEnd" type="time"></label>
+<fieldset><legend>Days</legend><div id="sDays"></div></fieldset>
+<button class="go" id="sSave" style="flex:1">Save</button><button type="button" id="sCancel">Cancel</button><button type="button" id="sDel" style="width:100%;color:#a33">Delete</button>
+</form></dialog>
 <div class="grid">
 <div class="card"><h2 class="peach">Tasks</h2><div class="pad"><form id="taskForm"><input id="tTitle" type="text" placeholder="New task" required><input id="tDate" type="date" required><input id="tTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="tasks"></ul></div></div>
 <div class="card"><h2 class="blue">Appointments</h2><div class="pad"><form id="eventForm"><input id="eTitle" type="text" placeholder="Appointment" required><input id="eDate" type="date" required><input id="eTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="events"></ul></div></div>
@@ -41,4 +47,4 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{display:flex;gap:10px;align-items
 <p><button id="out">Sign out</button></p>
 </section></main><div id="fail" hidden style="padding:20px;font:16px system-ui"><p>Life OS could not start.</p><p id="failWhy" style="color:#777"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=4"></script><script src="app.js?v=4"></script></body></html>
+<script src="core.js?v=5"></script><script src="app.js?v=5"></script></body></html>

@@ -131,8 +131,8 @@ tr.over td{background:#fdecec}
 
 <div id="fail" hidden style="padding:20px;font:16px system-ui"><p>Life OS could not start.</p><p id="failWhy" style="color:#777"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=4"></script>
-<script src="finance-store.js?v=4"></script>
+<script src="core.js?v=5"></script>
+<script src="finance-store.js?v=5"></script>
 <script>
 "use strict";
 const START="2027-01", GROUPS=["income","bills","expenses","savings","debts"], OUT=["bills","expenses","savings","debts"];
