@@ -54,6 +54,7 @@ const live=kind=>Object.values(records).filter(r=>r.kind===kind&&!r.deleted_at);
 const weekday=d=>String(d.getDay()||7);
 const daySlots=day=>live("slot").filter(r=>r.data.day===day).sort((a,b)=>a.data.start.localeCompare(b.data.start));
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+const worked=t=>/Form|Evening school classes|Other school|\b([Ww]ork|[Ss]hift|[Oo]ffice|[Ll]esson|[Mm]eeting)\b/.test(t)&&!/travel|ready|home/i.test(t);
 const span=r=>r.data.end&&r.data.end!==r.data.start?`${r.data.start}–${r.data.end}`:r.data.start;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const fill=(id,items,empty)=>$(id).replaceChildren(...(items.length?items:[el("li",empty,"mute")]));
@@ -79,7 +80,7 @@ function render(){
   ring("dayRing",list.length?done/list.length*100:0);
   deck(now);
 
-  const hours=DAYS.map((n,i)=>daySlots(String(i+1)).filter(r=>/Form|Evening school classes|Other school/.test(r.data.title)).reduce((s,r)=>s+Math.max(0,mins(r.data.end||r.data.start)-mins(r.data.start))/60,0));
+  const hours=DAYS.map((n,i)=>daySlots(String(i+1)).filter(r=>worked(r.data.title)).reduce((s,r)=>s+Math.max(0,mins(r.data.end||r.data.start)-mins(r.data.start))/60,0));
   const max=Math.max(1,...hours);
   $("chart").replaceChildren(...hours.map((h,i)=>{const d=el("div",null,String(i+1)===weekday(now)?"on":""), bar=el("i");bar.style.height=Math.max(3,h/max*75)+"%";d.append(el("span",h?+h.toFixed(1)+"h":""),bar,el("span",DAYS[i]));return d}));
 
@@ -94,7 +95,7 @@ function render(){
   fill("homeEvents",events.slice(0,4).map(r=>el("li",eText(r))),"None coming up. Tap to add.");
   $("tasks").replaceChildren(...open.map(r=>item(r,tText(r),true)));
   $("events").replaceChildren(...events.map(r=>item(r,eText(r))));
-  money(); schedule();
+  money(); schedule(); logView();
 }
 function ring(id,p){$(id).style.setProperty("--p",p);$(id).firstElementChild.textContent=Math.round(p)+"%"}
 function money(){
@@ -256,12 +257,51 @@ $("photo").onchange=async e=>{
 };
 $("nameForm").onsubmit=e=>{e.preventDefault();$("name").blur();saveProfile({name:$("name").value.trim()})};
 
+/* personal records: a dated log for any kind of work or life */
+const TYPES=["Work","Lesson","Meeting","Health","Personal","Other"];
+let changing=null;
+$("rType").replaceChildren(...TYPES.map(t=>new Option(t)));
+$("rOnly").replaceChildren(new Option("All types",""),...TYPES.map(t=>new Option(t)));
+function found(){
+  const q=$("rFind").value.trim().toLowerCase(), only=$("rOnly").value;
+  return live("log").filter(r=>(!only||r.data.type===only)&&(r.data.title+" "+r.data.note).toLowerCase().includes(q)).sort((a,b)=>b.occurs_on.localeCompare(a.occurs_on));
+}
+function logView(){
+  if(!$("rDate").value) $("rDate").value=iso(new Date());
+  const list=found();
+  fill("recs",list.slice(0,100).map(r=>{
+    const li=item(r,"",false), s=li.querySelector("span"); s.className="tap";
+    s.append(el("b",r.data.title),el("small",`${nice(r.occurs_on)} ${r.occurs_on.slice(0,4)} · ${r.data.type}`,"mute"));
+    if(r.data.note) s.append(el("small",r.data.note));
+    s.onclick=()=>{changing=r.id;$("rType").value=r.data.type;$("rDate").value=r.occurs_on;$("rTitle").value=r.data.title;$("rNote").value=r.data.note;$("rHead").textContent="Edit record";$("rCancel").hidden=false;$("recForm").scrollIntoView({block:"center"})};
+    return li;
+  }),"No records yet.");
+  const todays=[...new Set(daySlots(weekday(new Date())).map(r=>r.data.title))];
+  $("rToday").replaceChildren(...todays.map(t=>{const b=el("button",t);b.type="button";b.onclick=()=>{$("rTitle").value=t;$("rDate").value=iso(new Date());$("rType").value=/meeting/i.test(t)?"Meeting":/Form|class|lesson/i.test(t)?"Lesson":worked(t)?"Work":"Personal";$("rNote").focus()};return b}));
+}
+function blank(){changing=null;$("rTitle").value=$("rNote").value="";$("rDate").value=iso(new Date());$("rHead").textContent="New record";$("rCancel").hidden=true}
+$("recForm").onsubmit=e=>{
+  e.preventDefault(); const data={title:$("rTitle").value.trim(),type:$("rType").value,note:$("rNote").value.trim()}, date=$("rDate").value, old=changing&&records[changing];
+  if(!data.title) return;
+  blank();
+  if(old&&!old.deleted_at) edit(old,{data,occurs_on:date}); else add("records","log",data,date);
+};
+$("rCancel").onclick=blank; $("rFind").oninput=logView; $("rOnly").onchange=logView;
+$("rCsv").onclick=()=>{
+  const cell=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const text="\ufeffDate,Type,Title,Details\n"+found().map(r=>[r.occurs_on,r.data.type,r.data.title,r.data.note].map(cell).join(",")).join("\n");
+  const u=URL.createObjectURL(new Blob([text],{type:"text/csv"})), a=el("a"); a.href=u; a.download="my-records.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(u),5000);
+};
+
+/* home: the photo sits at the top and fades away as you scroll down */
+addEventListener("scroll",()=>document.documentElement.style.setProperty("--fade",Math.max(0,1-scrollY/(innerHeight*.4)).toFixed(3)),{passive:true});
+
 /* one screen at a time */
 function route(){
-  const was=document.body.dataset.v, v=["schedule","tasks","settings","money"].find(x=>location.hash==="#/"+x)||"home";
+  const was=document.body.dataset.v, v=["schedule","tasks","records","settings","money"].find(x=>location.hash==="#/"+x)||"home";
   document.querySelectorAll("[data-view]").forEach(s=>s.hidden=s.dataset.view!==v);
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===v));
-  document.body.dataset.v=v; scrollTo(0,0);
+  document.body.dataset.v=v; scrollTo(0,0); document.documentElement.style.setProperty("--fade",1);
   if(v==="money"&&!$("moneyFrame").getAttribute("src")) $("moneyFrame").src="finance.html";
   if(was==="money"&&v!=="money") sync();
   if(v==="home"){touched=0;centre(focusAt,false);tilt()}

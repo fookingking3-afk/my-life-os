@@ -54,6 +54,27 @@ input,select{color:var(--ink);font-size:16px}option{background:#171b26}.primary,
 </style>
 <nav class="nav" aria-label="Sections"><a href="index.html">‹ Home</a><a href="#top">Dashboard</a><a href="#before">Before you spend</a><a href="#log">Add purchase</a><a href="#reports">Charts</a><a href="#year">Year report</a><a href="#archive">Archive</a></nav>
 <div id="banner" role="status">Loading your saved records…</div>
+<style>
+html:not(.full) .wrap>*:not(#calc):not(#banner):not(#fail):not(style):not(script){display:none}html.full #calc>*:not(#qMode){display:none}
+#calc{max-width:460px;margin:auto}#calc .box{padding:14px;margin-bottom:12px}
+#qLeft{font-size:34px;font-weight:300;text-align:center;overflow-wrap:anywhere}#qSums{display:flex;justify-content:space-around;text-align:center;margin-top:8px;font-size:12px}#qSums b{display:block;font-size:15px}
+#qShow{width:100%;text-align:right;font-size:34px;font-weight:200;border:0;background:transparent;padding:4px 6px}#qEq{text-align:right;min-height:20px;padding:0 6px}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}#keys button{font-size:22px;padding:12px 0}#keys .op{color:#ff9a85}
+#acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}#acts button{padding:13px 4px;font-weight:700}
+#calc summary{cursor:pointer;padding:12px 2px 2px}#calc details label{display:block;margin-top:8px;font-size:12px}#calc details select,#calc details input{display:block;width:100%;margin-top:3px;padding:9px;border:1px solid var(--line)}
+#qList li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--hair)}#qList li:first-child{border-top:0}#qList span{flex:1;overflow-wrap:anywhere}#qList{list-style:none;margin:0;padding:0}
+#qMode{display:block;margin:0 auto}
+</style>
+<div id="calc">
+<div class="box"><div class="mute" style="text-align:center" id="qMonth"></div><div id="qLeft">0</div><div id="qSums"><span>In<b id="qIn">0</b></span><span>Out<b id="qOut">0</b></span><span>Saved<b id="qSaved">0</b></span></div></div>
+<div class="box"><input id="qShow" inputmode="decimal" placeholder="0" aria-label="Amount or sum, for example 1500+700"><div id="qEq" class="mute"></div>
+<div id="keys"><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="÷" class=op>÷</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="×" class=op>×</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="−" class=op>−</button><button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k=".">.</button><button type="button" data-k="+" class=op>+</button><button type="button" data-k="C" class="op">C</button><button type="button" data-k="⌫" class="op" style="grid-column:span 3">⌫</button></div>
+<div id="acts"><button type="button" class="primary" data-q="out">Money out</button><button type="button" data-q="in">Money in</button><button type="button" data-q="save">Save it</button></div>
+<div id="qMsg" role="status" style="margin-top:8px;white-space:pre-line"></div>
+<details><summary>Add details (optional)</summary><label>Category<select id="qCat"></select></label><label>Note<input id="qNote" type="text" placeholder="e.g. taxi, market"></label><label>Date<input id="qDate" type="date" min="2027-01-01"></label></details></div>
+<div class="box"><ul id="qList"></ul></div>
+<button type="button" id="qMode">Full budget and charts</button>
+</div>
 <div id="alerts"></div>
 <main class="grid" id="top">
  <div class="col">
@@ -147,8 +168,8 @@ tr.over td{background:#fdecec}
 
 <div id="fail" hidden style="padding:20px;font:16px system-ui"><p>Life OS could not start.</p><p id="failWhy" style="color:#777"></p><button onclick="location.replace(location.pathname+'?r='+Date.now())">Reload</button></div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=8"></script>
-<script src="finance-store.js?v=8"></script>
+<script src="core.js?v=9"></script>
+<script src="finance-store.js?v=9"></script>
 <script>
 "use strict";
 const START="2027-01", GROUPS=["income","bills","expenses","savings","debts"], OUT=["bills","expenses","savings","debts"];
@@ -176,7 +197,7 @@ let months={}, meta={cur:"FCFA",items:{}}, view=curKey(), unlocked={}, ready=fal
 function template(key){
   const prev=Object.keys(months).filter(k=>k<key).sort().pop();
   const src=prev?months[prev]:null, m={rows:{},tx:{}};
-  for(const g of GROUPS) m.rows[g]=src?src.rows[g].map(r=>({id:r.id,name:r.name,budget:0,actual:0,paid:false}))
+  for(const g of GROUPS) m.rows[g]=src?src.rows[g].filter(r=>!r.quick).map(r=>({id:r.id,name:r.name,budget:0,actual:0,paid:false}))
     :DEF[g].map((name,i)=>({id:g[0]+g[1]+i,name,budget:0,actual:0,paid:false}));
   return m;
 }
@@ -418,6 +439,7 @@ function render(){
   GROUPS.forEach(table); donut(c); hbars(c); alerts(c);
   options($("fCat")); before(); txList(); reports(); year();
   $("fGo").disabled=!ready;
+  quick();
   $("arch").innerHTML=`<tr><th>Month</th><th class="r">Income</th><th class="r">Spent</th><th class="r">Saved</th><th class="r">Left</th></tr>`+(Object.keys(months).sort().reverse().map(k=>{const x=calc(months[k]);return `<tr><td><button data-open="${k}">${mLong(k)}</button></td><td class="r">${fmt(x.a.income)}</td><td class="r">${fmt(x.spending)}</td><td class="r">${fmt(x.a.savings)}</td><td class="r">${fmt(x.left)}</td></tr>`}).join("")||'<tr><td colspan="5" class="mute">Months are saved here from January 2027.</td></tr>');
 }
 
@@ -479,6 +501,60 @@ document.addEventListener("click",e=>{
     $("fGo").textContent="Save changes";$("fCancel").hidden=false;$("log").scrollIntoView();
   }
 });
+
+/* ---------- calculator ---------- */
+function total(text){ /* + − × ÷ with the usual order; never runs typed text as code */
+  const t=String(text).replace(/[\s,\u202f]/g,"").replace(/×|x/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/[+\-*\/]$/,"");
+  if(!/^(\d+(\.\d*)?|\.\d+)([+\-*\/](\d+(\.\d*)?|\.\d+))*$/.test(t)) return 0;
+  const p=t.split(/([+\-*\/])/), terms=[Number(p[0])];
+  for(let i=1;i<p.length;i+=2){const n=Number(p[i+1]),o=p[i];if(o==="*")terms.push(terms.pop()*n);else if(o==="/")terms.push(terms.pop()/n);else terms.push(o==="-"?-n:n)}
+  const s=terms.reduce((a,b)=>a+b,0); return isFinite(s)&&s>0?Math.round(s*100)/100:0;
+}
+const firstDay=()=>today().slice(0,7)<START?START+"-01":today();
+const quickRow=(m,g,id,name)=>{if(!m.rows[g].some(r=>r.id===id))m.rows[g].push({id,name,budget:0,actual:0,paid:false});return id};
+function quick(){
+  const k=curKey(), m=getM(k), c=calc(m);
+  $("qMonth").textContent="Money left · "+mLong(k); $("qLeft").textContent=money(c.left); $("qLeft").className=c.left<0?"bad":"";
+  $("qIn").textContent=fmt(c.a.income); $("qOut").textContent=fmt(c.spending); $("qSaved").textContent=fmt(c.a.savings);
+  if(document.activeElement!==$("qCat")&&view===k){options($("qCat"));$("qCat").options[0].textContent="No category"}
+  if(!$("qDate").value) $("qDate").value=firstDay();
+  document.querySelectorAll("[data-q]").forEach(b=>b.disabled=!ready);
+  const list=[...txOf(m).map(t=>{const f=findRow(m,t.cat);return{id:t.id,date:t.date,text:t.desc||(f?rowName(f.r):""),sign:f&&f.g==="savings"?"⇢ ":"− ",amt:t.amt}}),
+    ...m.rows.income.filter(r=>r.quick).map(r=>({id:r.id,date:r.date,text:r.name,sign:"+ ",amt:r.actual}))].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,8);
+  $("qList").innerHTML=list.map(x=>`<li><span>${esc(x.text)}<br><small class="mute">${new Date(x.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</small></span><b>${x.sign}${fmt(x.amt)}</b><button type="button" class="x" data-undo="${x.id}" aria-label="Delete ${esc(x.text)}">×</button></li>`).join("")||'<li class="mute">Nothing recorded yet. Type an amount and tap a button.</li>';
+}
+function typed(){const n=total($("qShow").value);$("qEq").textContent=/[+\-−×÷*\/x]/.test($("qShow").value)&&n?"= "+fmt(n):""}
+$("qShow").oninput=typed;
+$("keys").onclick=e=>{const k=e.target.dataset.k;if(!k)return;const i=$("qShow");i.value=k==="C"?"":k==="⌫"?i.value.slice(0,-1):i.value+k;typed()};
+$("acts").onclick=e=>{
+  const how=e.target.dataset.q; if(!how||!ready) return;
+  const a=total($("qShow").value), date=$("qDate").value||firstDay(), k=date.slice(0,7), note=$("qNote").value.trim(), say=t=>$("qMsg").textContent=t;
+  if(!a){say("Type an amount first.");return}
+  if(k<START){say("Choose a date from January 2027.");return}
+  if(k<curKey()&&!unlocked[k]){say(mLong(k)+" is locked. Open it in Full budget to edit.");return}
+  const m=editM(k);
+  if(how==="in") m.rows.income.push({id:uid(),name:note||"Money in",budget:0,actual:a,paid:false,quick:true,date});
+  else{
+    const chosen=findRow(m,$("qCat").value);
+    const cat=how==="save"?(chosen&&chosen.g==="savings"?chosen.r.id:quickRow(m,"savings","qs","General savings")):(chosen?chosen.r.id:quickRow(m,"expenses","qx","General spending"));
+    m.tx[uid()]={date,desc:note,cat,amt:a,method:"—",notes:""};
+  }
+  save(k); $("qShow").value=$("qNote").value=$("qCat").value=""; $("qDate").value=firstDay(); typed(); render();
+  say((how==="in"?"Added ":how==="save"?"Saved ":"Recorded ")+money(a)+(k!==curKey()?" in "+mLong(k):"")+".");
+};
+$("qList").onclick=e=>{
+  const b=e.target.closest("[data-undo]"); if(!b||!ready) return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Delete?";b.className="x bad";return}
+  const m=editM(curKey()), id=b.dataset.undo;
+  if(m.tx[id]) delete m.tx[id]; else m.rows.income=m.rows.income.filter(r=>r.id!==id);
+  save(curKey()); render();
+};
+function mode(full){
+  document.documentElement.classList.toggle("full",full); $("qMode").textContent=full?"‹ Simple calculator":"Full budget and charts";
+  localStorage.setItem("los.moneyFull",full?"1":""); view=curKey(); render(); scrollTo(0,0);
+}
+$("qMode").onclick=()=>mode(!document.documentElement.classList.contains("full"));
+if(localStorage.getItem("los.moneyFull")) setTimeout(()=>mode(true),0);
 
 /* ---------- downloads ---------- */
 const give=(filename,data)=>dl.save({filename,data}).catch(()=>{});

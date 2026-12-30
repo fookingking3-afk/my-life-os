@@ -4,7 +4,7 @@
 <title>My Life OS</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head><body>
 <div id="bg" aria-hidden="true"><div class="photo back"></div><div class="photo"></div><i></i><i></i><i></i></div>
 <div id="splash" aria-hidden="true"><div class="photo"></div><div class="st"><b>MY LIFE OS</b><span id="splashName"></span><u></u></div></div>
@@ -22,6 +22,7 @@
 <a href="#/" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span>Home</span></a>
 <a href="#/schedule" data-nav="schedule"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Schedule</span></a>
 <a href="#/tasks" data-nav="tasks"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10M4 20h16"/></svg><span>Tasks</span></a>
+<a href="#/records" data-nav="records"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg><span>Records</span></a>
 <a href="#/money" data-nav="money"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M16 15h2"/></svg><span>Money</span></a>
 <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></a>
 </nav>
@@ -33,10 +34,10 @@
 <div class="dash">
 <a class="glass hero" href="#/schedule"><div><p class="tag">Now</p><h2 id="nowTitle"></h2><p class="mute" id="nowTime"></p><p class="next"><span class="tag">Next</span> <span id="nextText"></span></p></div><div class="clock" id="clock"></div><div class="bar"><i id="nowBar"></i></div></a>
 <a class="glass rings" href="#/tasks"><figure><div class="ring" id="dayRing"><b></b></div><figcaption>Day</figcaption></figure><figure><div class="ring alt" id="taskRing"><b></b></div><figcaption id="progText">Tasks</figcaption></figure></a>
-<a class="glass money" href="finance.html"><p class="tag">Money · <span id="mMonth"></span></p><h2 id="mLeft"></h2><p class="mute" id="money"></p><div class="bar two"><i id="mSpent"></i><i id="mSaved"></i></div></a>
+<a class="glass money" href="#/money"><p class="tag">Money · <span id="mMonth"></span></p><h2 id="mLeft"></h2><p class="mute" id="money"></p><div class="bar two"><i id="mSpent"></i><i id="mSaved"></i></div></a>
 <div class="today"><div class="deckbar"><p class="tag">My activities today</p><button type="button" id="toNow">Back to now</button><span class="arrows"><button type="button" id="prev" aria-label="Previous activity">‹</button><button type="button" id="nextBtn" aria-label="Next activity">›</button></span></div>
 <div id="deck" tabindex="0" aria-label="Today's activities. Swipe to see more."></div></div>
-<a class="glass week" href="#/schedule"><p class="tag">Teaching hours this week</p><div id="chart"></div></a>
+<a class="glass week" href="#/schedule"><p class="tag">Work hours this week</p><div id="chart"></div></a>
 <a class="glass tasksum" href="#/tasks"><p class="tag">Tasks</p><ul id="homeTasks"></ul></a>
 <a class="glass appts" href="#/tasks"><p class="tag">Appointments</p><ul id="homeEvents"></ul></a>
 </div>
@@ -53,6 +54,12 @@
 <div class="glass pad"><p class="tag">Appointments</p><form id="eventForm"><input id="eTitle" type="text" placeholder="Appointment" required><input id="eDate" type="date" required><input id="eTime" type="time" aria-label="Reminder time"><button class="go">Add</button></form><ul id="events"></ul></div>
 </div></section>
 
+<section data-view="records" hidden><h1>My records</h1><div class="cols">
+<div class="glass pad"><p class="tag" id="rHead">New record</p><div id="rToday"></div>
+<form id="recForm"><select id="rType" aria-label="Type"></select><input id="rDate" type="date" aria-label="Date" required><input id="rTitle" type="text" placeholder="What did you do?" required>
+<textarea id="rNote" rows="3" placeholder="Details (optional)" aria-label="Details"></textarea><button class="go" id="rSave">Save record</button><button type="button" id="rCancel" hidden>Cancel</button></form></div>
+<div class="glass pad"><p class="tag">History</p><div class="find"><input id="rFind" type="search" placeholder="Search" aria-label="Search records"><select id="rOnly" aria-label="Show type"></select></div><ul id="recs"></ul><button type="button" class="wide" id="rCsv">Download for Excel</button></div>
+</div></section>
 <section data-view="settings" hidden><h1>Settings</h1><div class="cols">
 <div class="glass pad"><p class="tag">My profile</p><div class="avatar big photo"></div><label class="btn go">Choose my photo<input id="photo" type="file" accept="image/*" hidden></label><form id="nameForm"><input id="name" type="text" placeholder="Your name"><button>Save name</button></form></div>
 <div class="glass pad"><p class="tag">Reminders</p><p id="pushState"></p><button id="push" class="go">Turn on notifications</button><button type="button" id="sPause" class="wide"></button></div>
@@ -70,4 +77,4 @@
 </form></dialog>
 </div>
 <script>addEventListener("error",e=>{const f=document.getElementById("fail");f.hidden=false;document.getElementById("failWhy").textContent=e.message||"A file did not load."},true)</script>
-<script src="core.js?v=8"></script><script src="app.js?v=8"></script></body></html>
+<script src="core.js?v=9"></script><script src="app.js?v=9"></script></body></html>

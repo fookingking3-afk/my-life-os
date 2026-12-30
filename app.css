@@ -62,7 +62,7 @@ label.f{width:100%}label.h{flex:1;min-width:130px}label.f input,label.h input{di
 
 /* home: the photo is shown in full, the other pages dim it */
 #bg .photo{transition:opacity .5s}#bg .photo.back{display:none}
-body[data-v=home] #bg .photo{opacity:1;filter:none}
+body[data-v=home] #bg .photo{opacity:var(--fade,1);filter:none;transition:none;bottom:auto;height:68vh;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
 body[data-v=home] #bg:after{background:linear-gradient(180deg,rgba(8,10,15,.45),rgba(8,10,15,0) 22%,rgba(8,10,15,0) 45%,rgba(8,10,15,.75) 82%,#0b0d12)}
 #bg i{z-index:1}
 header{text-shadow:0 1px 10px rgba(0,0,0,.8)}header .mute{color:#e7e5e2}
@@ -80,7 +80,15 @@ header{text-shadow:0 1px 10px rgba(0,0,0,.8)}header .mute{color:#e7e5e2}
 section[data-view=money] iframe{position:fixed;border:0;left:0;width:100%;top:env(safe-area-inset-top);height:calc(100% - env(safe-area-inset-top) - 84px - env(safe-area-inset-bottom));color-scheme:dark}
 @media(min-width:900px){
 .window{height:42vh}.today{margin:0}#deck{--w:300px}.arrows{display:flex}
+body[data-v=home] #bg .photo{height:80vh}
 #bg .photo{left:0;-webkit-mask-image:linear-gradient(90deg,transparent calc(50% - 40vh),#000 calc(50% - 26vh),#000 calc(50% + 26vh),transparent calc(50% + 40vh));mask-image:linear-gradient(90deg,transparent calc(50% - 40vh),#000 calc(50% - 26vh),#000 calc(50% + 26vh),transparent calc(50% + 40vh));background-size:auto 100%;background-repeat:no-repeat;background-position:50% 0}
 #bg .photo.back{display:block;background-size:cover;filter:blur(40px) brightness(.45)!important}
 section[data-view=money] iframe{left:100px;width:calc(100% - 100px);top:0;height:100%}}
 @media(min-width:760px){.today{grid-column:span 4;grid-row:span 1;margin:0}.money,.week{grid-column:span 2}.tasksum,.appts{grid-column:span 3}}
+/* records */
+textarea,select{font:inherit;font-size:16px;color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.07);min-width:0}option{background:#171b26}
+textarea{width:100%;resize:vertical}#recForm select,#recForm input[type=date]{flex:1}#recForm #rTitle{flex-basis:100%}#rSave{flex:1}
+#rToday{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}#rToday button{flex:none;font-size:13px;padding:6px 10px}
+.find{display:flex;gap:8px}.find input{flex:1}
+#recs li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0;margin-top:2px}#recs span small{display:block;white-space:pre-line}
+nav a{padding:4px 5px}
